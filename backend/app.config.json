@@ -15,18 +15,18 @@
       "min_font_size": 10
     },
     "A": {
-      "x": 700,
-      "y": 1400,
+      "x": 530,
+      "y": 1368,
       "max_width": 900,
-      "font_size": 30,
+      "font_size": 38,
       "color": "#FFFFFF",
       "stroke_color": "rgba(0,0,0,0.7)"
     },
     "B": {
-      "x": 393,
-      "y": 1366,
+      "x": 530,
+      "y": 1368,
       "max_width": 900,
-      "font_size": 30,
+      "font_size": 38,
       "color": "#FFFFFF",
       "stroke_color": "rgba(255,255,255,0.85)",
       "align": "center",

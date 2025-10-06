@@ -31,11 +31,15 @@ const activeOverlay = computed(() => overlays[activeKey.value] || null)
 const strokeDefault = computed(() => (defaults.stroke_width ?? 0))
 const scale = computed(() => preview.naturalWidth ? preview.displayWidth / preview.naturalWidth : 1)
 
+function resolveAlign(overlay) {
+  return (overlay.align || defaults.align || 'left').toLowerCase()
+}
+
 const textStyle = computed(() => {
   const overlay = activeOverlay.value
   if (!overlay) return {}
   const s = scale.value || 1
-  const align = (overlay.align || defaults.align || 'left').toLowerCase()
+  const align = resolveAlign(overlay)
   const strokeWidth = overlay.stroke_width != null ? overlay.stroke_width : strokeDefault.value
   const style = {
     left: `${overlay.x * s}px`,
@@ -45,6 +49,13 @@ const textStyle = computed(() => {
     color: overlay.color || '#FFFFFF',
     textAlign: align,
     cursor: dragging.value ? 'grabbing' : 'grab',
+  }
+  if (align === 'center') {
+    style.transform = 'translateX(-50%)'
+  } else if (align === 'right') {
+    style.transform = 'translateX(-100%)'
+  } else {
+    style.transform = 'translateX(0)'
   }
   if (strokeWidth > 0) {
     style.WebkitTextStrokeWidth = `${strokeWidth * s}px`
@@ -150,12 +161,21 @@ function onPointerMove(event) {
   const containerRect = containerRef.value.getBoundingClientRect()
   let localX = event.clientX - containerRect.left - dragOffset.x
   let localY = event.clientY - containerRect.top - dragOffset.y
-  const maxX = containerRect.width - textRef.value.offsetWidth
-  const maxY = containerRect.height - textRef.value.offsetHeight
+  const elementWidth = textRef.value.offsetWidth || 0
+  const elementHeight = textRef.value.offsetHeight || 0
+  const maxX = containerRect.width - elementWidth
+  const maxY = containerRect.height - elementHeight
   localX = Math.max(0, Math.min(maxX, localX))
   localY = Math.max(0, Math.min(maxY, localY))
   const s = scale.value || 1
-  overlay.x = Math.round(localX / s)
+  const align = resolveAlign(overlay)
+  if (align === 'center') {
+    overlay.x = Math.round((localX + elementWidth / 2) / s)
+  } else if (align === 'right') {
+    overlay.x = Math.round((localX + elementWidth) / s)
+  } else {
+    overlay.x = Math.round(localX / s)
+  }
   overlay.y = Math.round(localY / s)
 }
 

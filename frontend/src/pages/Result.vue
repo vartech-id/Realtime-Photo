@@ -1,9 +1,9 @@
-<script setup>
+﻿<script setup>
 import { onMounted, ref } from 'vue'
 
 const imgUrl = ref(null)
 const fileId = ref(null)
-const statusMsg = ref('Memuat hasil…')
+const statusMsg = ref('Memuat hasil...')
 const sid = sessionStorage.getItem('sessionId')
 
 async function loadOnce(){
@@ -22,9 +22,12 @@ async function loadOnce(){
 }
 function apply(d){
   if(!d.ready){ statusMsg.value='Hasil belum siap.'; return }
-  imgUrl.value = d.imgUrl + '?v=' + Date.now()
-  fileId.value = d.fileId
-  statusMsg.value = `File #${d.fileId} siap.`
+  const url = d.image_url || d.imgUrl || d.url || d.file
+  if(!url){ statusMsg.value='URL hasil tidak ditemukan.'; return }
+  const sep = url.includes('?') ? '&' : '?'
+  imgUrl.value = `${url}${sep}v=${Date.now()}`
+  fileId.value = d.fileId ?? d.sessionId ?? null
+  statusMsg.value = fileId.value ? `File ${fileId.value} siap.` : 'Hasil siap.'
 }
 onMounted(loadOnce)
 </script>
@@ -38,10 +41,11 @@ onMounted(loadOnce)
         <div v-else class="absolute inset-0 grid place-items-center text-neutral-400">{{ statusMsg }}</div>
       </div>
       <div class="flex gap-3">
-        <button class="px-4 py-2 bg-white text-black font-bold rounded-md" @click="alert('QR coming soon ✔️')">QR</button>
+        <button class="px-4 py-2 bg-white text-black font-bold rounded-md" @click="alert('QR coming soon')">QR</button>
         <router-link to="/" class="px-4 py-2 bg-white text-black font-bold rounded-md">Home</router-link>
       </div>
       <p class="text-sm text-neutral-400 mt-3">{{ statusMsg }}</p>
     </main>
   </div>
 </template>
+

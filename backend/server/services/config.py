@@ -2,8 +2,12 @@ import json
 from pathlib import Path
 from typing import Any, Dict
 from ..settings import APP_ROOT
+from .config_store import locate_config
 
-CONFIG_PATH = APP_ROOT / "config" / "app.config.json"
+try:
+    CONFIG_PATH = locate_config()
+except FileNotFoundError:
+    CONFIG_PATH = APP_ROOT / "app.config.json"
 
 class HotConfig:
     def __init__(self, path: Path):

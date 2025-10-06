@@ -1,14 +1,26 @@
-import os, json, time, threading, logging, subprocess, re
+import sys
+import time, threading, logging, subprocess, re
 from pathlib import Path
 from typing import Optional, Dict, Any
+
+CURRENT_DIR = Path(__file__).resolve().parent
+PARENT_DIR = CURRENT_DIR.parent
+if str(PARENT_DIR) not in sys.path:
+    sys.path.insert(0, str(PARENT_DIR))
 
 from fastapi import FastAPI, APIRouter, Request, Response   # <-- Response ditambahkan
 from fastapi.middleware.cors import CORSMiddleware  
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from PIL import Image, ImageDraw, ImageFont
 
+try:
+    from server.services.config_store import locate_config, read_config, write_config
+    from server.services.config import CONFIG
+except ImportError:  # pragma: no cover - fallback for package-relative execution
+    from .services.config_store import locate_config, read_config, write_config
+    from .services.config import CONFIG
 # ==================== Paths & Logging ====================
 ROOT = Path(__file__).resolve().parents[1]  # -> backend/
 LOG_DIR = ROOT / "logs"
@@ -25,25 +37,16 @@ console.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
 logging.getLogger("").addHandler(console)
 
 # ==================== Config Loader ======================
-CANDIDATES = [
-    ROOT / "app.config.json",
-    ROOT / "server" / "app.config.json",
-    Path(os.environ.get("APP_CONFIG", "").strip()) if os.environ.get("APP_CONFIG") else None,
-    Path.cwd() / "app.config.json",
-]
-
-def load_cfg() -> Dict[str, Any]:
-    for p in CANDIDATES:
-        if p and p.exists():
-            logging.info("[CONFIG] using %s", p)
-            with open(p, "r", encoding="utf-8") as f:
-                return json.load(f)
+try:
+    CFG_PATH = locate_config()
+except FileNotFoundError:
     raise FileNotFoundError(
         "app.config.json tidak ditemukan. Letakkan di 'backend/app.config.json' "
         "atau set ENV APP_CONFIG=path\\ke\\app.config.json"
     )
 
-CFG = load_cfg()
+logging.info("[CONFIG] using %s", CFG_PATH)
+CFG = read_config(CFG_PATH)
 
 # ==================== App & Static =======================
 app = FastAPI()
@@ -341,6 +344,40 @@ class StartSession(BaseModel):
     name: Optional[str] = None
     overlay: Optional[str] = None
 
+class OverlayTextConfig(BaseModel):
+    x: int
+    y: int
+    max_width: int
+    font_size: int
+    color: str
+    stroke_color: str
+    stroke_width: Optional[int] = None
+    align: Optional[str] = None
+    fit_mode: Optional[str] = None
+
+    class Config:
+        extra = 'allow'
+
+
+class TextConfigPayload(BaseModel):
+    font_path: Optional[str] = None
+    defaults: Dict[str, Any] = Field(default_factory=dict)
+    overlays: Dict[str, OverlayTextConfig]
+
+    class Config:
+        extra = 'allow'
+
+def _serialize_text_config(cfg: Dict[str, Any]) -> Dict[str, Any]:
+    text_cfg = cfg.get("text") or {}
+    overlays = {k: v for k, v in text_cfg.items() if k not in ("defaults", "font_path")}
+    return {
+        "font_path": text_cfg.get("font_path", ""),
+        "defaults": text_cfg.get("defaults", {}),
+        "overlays": overlays,
+        "overlay_files": cfg.get("overlays", {}),
+    }
+
+
 # ==================== Routes =============================
 @router.post("/start-session")
 def start_session(payload: StartSession):
@@ -364,6 +401,31 @@ def start_session(payload: StartSession):
 
     try_focus_to_booth()
     return {"ok": True, "sessionId": sid}
+
+@router.get("/admin/text-config")
+def admin_get_text_config():
+    cfg = read_config(CFG_PATH)
+    return {"ok": True, "data": _serialize_text_config(cfg)}
+
+
+@router.post("/admin/text-config")
+def admin_update_text_config(payload: TextConfigPayload):
+    cfg = read_config(CFG_PATH)
+    text_section = dict(cfg.get("text") or {})
+    if payload.font_path is not None:
+        text_section["font_path"] = payload.font_path
+    if payload.defaults is not None:
+        text_section["defaults"] = payload.defaults
+    for key, overlay in payload.overlays.items():
+        text_section[key] = overlay.dict(exclude_none=True)
+    cfg["text"] = text_section
+    write_config(cfg, CFG_PATH)
+    CONFIG.reload(force=True)
+    if isinstance(CFG, dict):
+        CFG.clear()
+        CFG.update(cfg)
+    return {"ok": True, "data": _serialize_text_config(cfg)}
+
 
 @router.get("/result")
 def get_result(sessionId: str, request: Request, response: Response):

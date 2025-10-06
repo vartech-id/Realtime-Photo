@@ -1,0 +1,24 @@
+{
+  "dslr_prints_dir": "C:\\dslrBooth\\Test grey\\Prints",
+  "result_dir": "asset/hasil/foto-plus-overlay",
+  "overlays": {
+    "A": "asset/overlay/overlay_a.png",
+    "B": "asset/overlay/overlay_b.png"
+  },
+  "text_bake": true,
+  "text": {
+    "font_path": "asset/fonts/BASKVILL.TTF",
+    "defaults": { "stroke_width": 3, "align": "left", "fit_mode": "shrink", "min_font_size": 28 },
+    "A": { "x": 60,  "y": 150,  "max_width": 900, "font_size": 48, "color": "#FFFFFF", "stroke_color": "rgba(0,0,0,0.7)" },
+    "B": { "x": 80,  "y": 1320, "max_width": 920, "font_size": 56, "color": "#222222","stroke_color": "rgba(255,255,255,0.85)" }
+  },
+  "naming": { "pattern": "({NNN})-hasilfoto.jpg", "pad": 3, "start": 1 },
+  "security": { "webhook_token": "" },
+  "focus": {
+    "web_title": "CaptureIt Booth App",
+    "booth_title": "dslrBooth",
+    "booth_process": "dslrBooth.exe",
+    "nircmd_path": "C:\\Windows\\nircmd.exe"
+  },
+  "focus_exec": { "enabled": true }
+}

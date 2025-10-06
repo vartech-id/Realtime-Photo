@@ -1,0 +1,472 @@
+import os, json, time, threading, logging, subprocess, re
+from pathlib import Path
+from typing import Optional, Dict, Any
+
+from fastapi import FastAPI, APIRouter, Request, Response
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+from PIL import Image, ImageDraw, ImageFont
+
+# ==================== Paths & Logging ====================
+ROOT = Path(__file__).resolve().parents[1]  # -> backend/
+LOG_DIR = ROOT / "logs"
+LOG_DIR.mkdir(parents=True, exist_ok=True)
+
+logging.basicConfig(
+    filename=str(LOG_DIR / "app.log"),
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(message)s"
+)
+console = logging.StreamHandler()
+console.setLevel(logging.INFO)
+console.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+logging.getLogger("").addHandler(console)
+
+# ==================== Config Loader ======================
+CANDIDATES = [
+    ROOT / "app.config.json",
+    ROOT / "server" / "app.config.json",
+    Path(os.environ.get("APP_CONFIG", "").strip()) if os.environ.get("APP_CONFIG") else None,
+    Path.cwd() / "app.config.json",
+]
+
+def load_cfg() -> Dict[str, Any]:
+    for p in CANDIDATES:
+        if p and p.exists():
+            logging.info("[CONFIG] using %s", p)
+            with open(p, "r", encoding="utf-8") as f:
+                return json.load(f)
+    raise FileNotFoundError(
+        "app.config.json tidak ditemukan. Letakkan di 'backend/app.config.json' "
+        "atau set ENV APP_CONFIG=path\\ke\\app.config.json"
+    )
+
+CFG = load_cfg()
+
+# ==================== App & Static =======================
+app = FastAPI()
+router = APIRouter()
+
+# Serve asset statis umum (jika perlu)
+app.mount("/static", StaticFiles(directory=str(ROOT / "asset")), name="static")
+
+# ==================== Global State =======================
+STATE: Dict[str, Any] = {
+    "active_session_id": None,
+    "ui_choice": None,                 # 'A'/'B'
+    "ui_name": None,
+    "last_unmapped_file": None,
+    "last_processed_path": None,       # jejak file hasil terakhir
+    "last_unmapped_ts": None,
+    "last_session_event": None,
+}
+
+RESULT_MAP: Dict[str, Dict[str, Any]] = {}   # sessionId -> {path, ts}
+APP_BOOT_TIME = time.time()
+LAST_SESSION_START_TS: Optional[float] = None
+
+# ==================== Directories & Config ===============
+PRINTS_DIR = Path(CFG["dslr_prints_dir"]).resolve()
+RESULT_DIR = (ROOT / CFG["result_dir"]).resolve()
+RESULT_DIR.mkdir(parents=True, exist_ok=True)
+
+OVERLAYS = CFG["overlays"]
+TEXT_CFG = CFG.get("text", {}) or {}
+TEXT_DEFAULTS = TEXT_CFG.get("defaults", {}) or {}
+TEXT_BAKE = bool(CFG.get("text_bake", True))
+
+FOCUS = CFG.get("focus", {}) or {}
+FOCUS_EXEC = (CFG.get("focus_exec", {}) or {}).get("enabled", False)
+NIRCMD = FOCUS.get("nircmd_path", "nircmd.exe")
+WEB_TITLE = FOCUS.get("web_title", "CaptureIt Booth App")
+BOOTH_TITLE = FOCUS.get("booth_title", "dslrBooth")
+BOOTH_PROCESS = FOCUS.get("booth_process", "dslrBooth.exe")
+
+NAMING = CFG.get("naming", {}) or {}
+NAME_PATTERN = NAMING.get("pattern", "({NNN})-hasilfoto.jpg")
+NAME_PAD = int(NAMING.get("pad", 3))
+NAME_START = int(NAMING.get("start", 1))
+COUNTER_PATH = RESULT_DIR / ".counter"
+
+WEBHOOK_TOKEN = (CFG.get("security", {}) or {}).get("webhook_token", "").strip()
+
+# ==================== Helpers ============================
+def gen_session_id() -> str:
+    return f"s{int(time.time()*1000)}"
+
+def load_counter() -> int:
+    try:
+        if COUNTER_PATH.exists():
+            return int(COUNTER_PATH.read_text().strip())
+    except:
+        pass
+    return NAME_START
+
+def save_counter(n: int):
+    COUNTER_PATH.write_text(str(n), encoding="utf-8")
+
+def next_filename() -> str:
+    n = load_counter()
+    name = NAME_PATTERN.replace("{NNN}", str(n).zfill(NAME_PAD))
+    save_counter(n + 1)
+    return name
+
+def _run_nircmd(args):
+    try:
+        subprocess.run([NIRCMD, *args], check=False, creationflags=subprocess.CREATE_NO_WINDOW)
+        return True
+    except Exception as e:
+        logging.warning("[FOCUS] NirCmd failed %s: %s", " ".join(args), e)
+        return False
+
+def focus_booth_multi():
+    if not FOCUS_EXEC:
+        return
+    ok = False
+    ok |= _run_nircmd(["win", "activate", "process", BOOTH_PROCESS])
+    if not ok:
+        ok |= _run_nircmd(["win", "activate", "title", BOOTH_TITLE])
+    if not ok:
+        ok |= _run_nircmd(["win", "activate", "ititle", BOOTH_TITLE])
+    if ok:
+        _run_nircmd(["win", "settopmost", "foreground", "1"]); time.sleep(0.05)
+        _run_nircmd(["win", "settopmost", "foreground", "0"])
+        logging.info("[FOCUS] dslrBooth activated")
+    else:
+        logging.warning("[FOCUS] failed to focus dslrBooth (process/title)")
+
+def focus_web_multi():
+    if not FOCUS_EXEC:
+        return
+    ok = False
+    ok |= _run_nircmd(["win", "activate", "title", WEB_TITLE])
+    if not ok:
+        ok |= _run_nircmd(["win", "activate", "ititle", WEB_TITLE])
+    if not ok:
+        ok |= _run_nircmd(["win", "activate", "process", "chrome.exe"])
+    if ok:
+        _run_nircmd(["win", "settopmost", "foreground", "1"]); time.sleep(0.05)
+        _run_nircmd(["win", "settopmost", "foreground", "0"])
+        logging.info("[FOCUS] web app activated")
+    else:
+        logging.warning("[FOCUS] failed to focus web (title/process)")
+
+def try_focus_to_booth(): focus_booth_multi()
+def try_focus_to_web():   focus_web_multi()
+
+def wait_file_stable(path: Path, timeout=6.0, interval=0.25) -> bool:
+    end = time.time() + timeout
+    last = -1
+    while time.time() < end:
+        if not path.exists():
+            time.sleep(interval); continue
+        sz = path.stat().st_size
+        if sz == last and sz > 0:
+            return True
+        last = sz
+        time.sleep(interval)
+    return path.exists()
+
+def rgba_from_hex(s: str):
+    s = (s or "").strip()
+    if s.startswith("#"):
+        v = s.lstrip("#")
+        if len(v) == 6:
+            r,g,b = int(v[0:2],16), int(v[2:4],16), int(v[4:6],16)
+            return (r,g,b,255)
+        if len(v) == 8:
+            r,g,b,a = int(v[0:2],16), int(v[2:4],16), int(v[4:6],16), int(v[6:8],16)
+            return (r,g,b,a)
+    m = re.match(r"rgba?\(([^)]+)\)", s, re.I)
+    if m:
+        p = [x.strip() for x in m.group(1).split(",")]
+        r,g,b = int(p[0]), int(p[1]), int(p[2])
+        a = float(p[3]) if len(p) > 3 else 1.0
+        return (r,g,b,int(max(0,min(255,round(a*255)))))
+    return (255,255,255,255)
+
+def get_font(font_path: Path, size: int):
+    try:
+        return ImageFont.truetype(str(font_path), size=size)
+    except Exception as e:
+        logging.warning("[BAKE] fallback font (cannot load %s): %s", font_path, e)
+        return ImageFont.load_default()
+
+def _measure_text(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFont):
+    # Pillow 10+: gunakan textbbox
+    bbox = draw.textbbox((0, 0), text, font=font)
+    return (bbox[2] - bbox[0], (bbox[3] - bbox[1]))
+
+def draw_text_with_stroke(
+    draw: ImageDraw.ImageDraw,
+    xy,
+    text,
+    font,
+    fill,
+    stroke_fill,
+    stroke_width,
+    align="left",
+    max_width=None,
+    min_font=24
+):
+    x, y = xy
+    if max_width:
+        cur = getattr(font, "size", 48)
+        fp = (ROOT / (TEXT_CFG.get("font_path") or "")).resolve()
+        while cur >= min_font:
+            f = get_font(fp, cur)
+            w, _ = _measure_text(draw, text, f)
+            if w <= max_width:
+                font = f
+                break
+            cur -= 1
+
+    if stroke_width and stroke_fill:
+        draw.text((x, y), text, font=font, fill=fill,
+                  stroke_width=stroke_width, stroke_fill=stroke_fill, align=align)
+    else:
+        draw.text((x, y), text, font=font, fill=fill, align=align)
+
+def bake_image(base_img: Path, overlay_key: str, name_text: Optional[str]) -> Path:
+    img = Image.open(base_img).convert("RGBA")
+    target = (1080, 1920)
+    if img.size != target:
+        img = img.resize(target, Image.LANCZOS)
+
+    overlay_rel = OVERLAYS.get(overlay_key)
+    if not overlay_rel:
+        raise FileNotFoundError(f"overlay key '{overlay_key}' tidak ditemukan")
+    overlay_path = (ROOT / overlay_rel).resolve()
+    ov = Image.open(overlay_path).convert("RGBA")
+    if ov.size != target:
+        ov = ov.resize(target, Image.LANCZOS)
+
+    comp = Image.alpha_composite(img, ov)
+
+    if TEXT_BAKE and (name_text or "").strip():
+        draw = ImageDraw.Draw(comp)
+        slot = (TEXT_CFG.get(overlay_key) or {})
+        font_size = int(slot.get("font_size", 48))
+        max_width = int(slot.get("max_width", 900))
+        x = int(slot.get("x", 60))
+        y = int(slot.get("y", 150))
+        color = rgba_from_hex(slot.get("color", "#FFFFFF"))
+        stroke_color = rgba_from_hex(slot.get("stroke_color", "rgba(0,0,0,0.7)"))
+        stroke_w = int(slot.get("stroke_width", TEXT_DEFAULTS.get("stroke_width", 3)))
+        min_font = int(TEXT_DEFAULTS.get("min_font_size", 24))
+        font_path = (ROOT / (TEXT_CFG.get("font_path") or "")).resolve()
+        font = get_font(font_path, font_size)
+        draw_text_with_stroke(draw, (x, y), name_text.strip(), font, color, stroke_color, stroke_w,
+                              align=slot.get("align", "left"), max_width=max_width, min_font=min_font)
+
+    out = RESULT_DIR / next_filename()
+    comp.convert("RGB").save(out, "JPEG", quality=95)
+    return out
+
+def map_result_to_active_session(file_path: Path):
+    sid = STATE.get("active_session_id")
+    if not sid:
+        logging.info("[WATCH] No active_session_id; queueing last_file=%s", file_path)
+        STATE["last_unmapped_file"] = str(file_path)
+        STATE["last_unmapped_ts"] = time.time()
+        return
+    RESULT_MAP[sid] = {"path": str(file_path), "ts": time.time()}
+    logging.info("[WATCH] MAPPED result to session %s → %s", sid, file_path)
+    STATE.pop("last_unmapped_file", None)
+    STATE.pop("last_unmapped_ts", None)
+    # jejak
+    STATE["last_processed_path"] = str(file_path)
+
+# ==================== Watcher ============================
+WATCH_STOP = threading.Event()
+
+def watcher_loop():
+    logging.info("[WATCH] started on %s", PRINTS_DIR)
+    seen: Dict[str, float] = {}
+    while not WATCH_STOP.is_set():
+        try:
+            for p in PRINTS_DIR.glob("*.jp*g"):
+                key = str(p)
+                if key in seen:
+                    continue
+
+                mtime = p.stat().st_mtime
+                cutoff = max(APP_BOOT_TIME, LAST_SESSION_START_TS or 0)
+                if mtime < cutoff:
+                    continue
+
+                if not wait_file_stable(p, 6.0, 0.25):
+                    continue
+
+                seen[key] = time.time()
+                try:
+                    overlay_key = (STATE.get("ui_choice") or "A")
+                    name_text = (STATE.get("ui_name") or "")
+                    out_path = bake_image(p, overlay_key, name_text)
+                    logging.info("[WATCH] PROCESSED %s → saved %s", p.name, out_path.name)
+                    map_result_to_active_session(out_path)
+                except Exception as e:
+                    logging.error("[WATCH] ERROR processing %s: %s", p, e)
+        except Exception as e:
+            logging.error("[WATCH] loop error: %s", e)
+        time.sleep(0.6)
+
+watcher_thread: Optional[threading.Thread] = None
+
+@app.on_event("startup")
+def on_startup():
+    RESULT_DIR.mkdir(parents=True, exist_ok=True)
+    PRINTS_DIR.mkdir(parents=True, exist_ok=True)
+    global watcher_thread
+    watcher_thread = threading.Thread(target=watcher_loop, daemon=True)
+    watcher_thread.start()
+
+@app.on_event("shutdown")
+def on_shutdown():
+    WATCH_STOP.set()
+    if watcher_thread:
+        watcher_thread.join(timeout=2)
+
+# ==================== API Models =========================
+class StartSession(BaseModel):
+    name: Optional[str] = None
+    overlay: Optional[str] = None
+
+# ==================== Routes =============================
+@router.post("/start-session")
+def start_session(payload: StartSession):
+    global LAST_SESSION_START_TS
+    sid = gen_session_id()
+    STATE["active_session_id"] = sid
+    STATE["ui_choice"] = (payload.overlay or "A").upper()
+    STATE["ui_name"] = (payload.name or "").strip()
+    STATE["last_session_event"] = "user_submitted"
+    LAST_SESSION_START_TS = time.time()
+
+    logging.info(
+        "[SESSION] start-session sid=%s overlay=%s name='%s' cutoff=%.3f",
+        sid, STATE["ui_choice"], STATE["ui_name"], LAST_SESSION_START_TS
+    )
+
+    pending = STATE.pop("last_unmapped_file", None)
+    if pending and Path(pending).exists():
+        RESULT_MAP[sid] = {"path": pending, "ts": time.time()}
+        logging.info("[SESSION] Attached pending file to new session %s → %s", sid, pending)
+
+    try_focus_to_booth()
+    return {"ok": True, "sessionId": sid}
+
+@router.get("/result")
+def get_result(sessionId: str, request: Request, response: Response):
+    # Cek hasil untuk sessionId yang diminta
+    res = RESULT_MAP.get(sessionId)
+
+    if not res:
+        # belum ada → 202 + ready:false (hindari cache)
+        response.headers["Cache-Control"] = "no-store"
+        return JSONResponse({"ok": True, "ready": False, "message": "waiting"}, status_code=202)
+
+    fp = Path(res["path"])
+    if not fp.exists():
+        response.headers["Cache-Control"] = "no-store"
+        return JSONResponse({"ok": True, "ready": False, "message": "processing"}, status_code=202)
+
+    # Bangun URL ABSOLUT ke file hasil (menghindari masalah proxy Vite)
+    # Mount StaticFiles diberi name="files" → butuh argumen 'path'
+    try:
+        public_abs_url = str(request.url_for("files", path=fp.name))
+    except Exception:
+        # fallback kalau url_for gagal, pakai host default :8000
+        public_abs_url = f"http://127.0.0.1:8000/files/{fp.name}"
+
+    # Pastikan browser tidak meng-cache polling
+    response.headers["Cache-Control"] = "no-store"
+
+    # Kembalikan dengan beberapa alias field agar FE mana pun gampang konsumsi
+    return {
+        "ok": True,
+        "ready": True,
+        "file": public_abs_url,
+        "url": public_abs_url,
+        "imageUrl": public_abs_url,
+        "image_url": public_abs_url,
+        "name": STATE.get("ui_name"),
+        "overlay": STATE.get("ui_choice"),
+        "sessionId": sessionId,
+    }
+
+
+@router.get("/hook")
+async def hook(request: Request):
+    """
+    Konfig di dslrBooth: http://127.0.0.1:8000/hook
+    Fokus hanya pada: session_start, session_end. Lainnya diabaikan (200).
+    Token opsional via query ?token=... atau header X-Webhook-Token.
+    """
+    q = dict(request.query_params)
+    headers = request.headers
+    etype = (q.get("event_type") or "").lower()
+
+    got_token = (q.get("token") or headers.get("X-Webhook-Token") or "").strip()
+    if WEBHOOK_TOKEN and got_token != WEBHOOK_TOKEN:
+        logging.warning("HOOK rejected: bad token; got='%s'", got_token)
+        return JSONResponse({"ok": False, "reason": "bad_token"}, status_code=401)
+
+    if etype == "session_start":
+        STATE["last_session_event"] = "start"
+        logging.info("HOOK event=session_start")
+        return {"ok": True}
+
+    if etype == "session_end":
+        STATE["last_session_event"] = "end"
+        logging.info("HOOK event=session_end")
+
+        sid = STATE.get("active_session_id")
+        if sid and sid not in RESULT_MAP:
+            lp = STATE.get("last_processed_path")
+            if lp and Path(lp).exists():
+                RESULT_MAP[sid] = {"path": lp, "ts": time.time()}
+                logging.info("[HOOK] Mapped last_processed_path to session %s → %s", sid, lp)
+
+        # pindah fokus balik ke web (setelah dslrBooth Done)
+        time.sleep(0.4)
+        try_focus_to_web()
+
+        # opsional: kosongkan active_session_id supaya sesi berikutnya bersih
+        # (FE tetap bisa ambil hasil karena RESULT_MAP pakai sessionId)
+        STATE["active_session_id"] = None
+
+        return {"ok": True}
+
+    # event lain diabaikan (tetap 200 agar dslrBooth tidak error)
+    return {"ok": True, "ignored": etype}
+
+# ---------------- Debug ----------------
+@router.get("/debug/focus/toBooth")
+def debug_focus_booth():
+    try_focus_to_booth(); return {"ok": True}
+
+@router.get("/debug/focus/toWeb")
+def debug_focus_web():
+    try_focus_to_web(); return {"ok": True}
+
+@router.get("/debug/state")
+def debug_state():
+    return {
+        "state": STATE,
+        "active_session_id": STATE.get("active_session_id"),
+        "mapped_keys": list(RESULT_MAP.keys()),
+        "last_session_start_ts": LAST_SESSION_START_TS,
+        "boot_time": APP_BOOT_TIME,
+        "result_dir": str(RESULT_DIR),
+        "prints_dir": str(PRINTS_DIR),
+    }
+
+# =============== Mount result files & Health =============
+app.include_router(router)
+app.mount("/files", StaticFiles(directory=str(RESULT_DIR)), name="files")
+
+@app.get("/health")
+def health():
+    return {"ok": True}

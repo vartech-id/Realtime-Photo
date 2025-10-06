@@ -2,7 +2,8 @@ import os, json, time, threading, logging, subprocess, re
 from pathlib import Path
 from typing import Optional, Dict, Any
 
-from fastapi import FastAPI, APIRouter, Request, Response
+from fastapi import FastAPI, APIRouter, Request, Response   # <-- Response ditambahkan
+from fastapi.middleware.cors import CORSMiddleware  
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -46,6 +47,13 @@ CFG = load_cfg()
 
 # ==================== App & Static =======================
 app = FastAPI()
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],           # FE jalan di localhost:5173, dll
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 router = APIRouter()
 
 # Serve asset statis umum (jika perlu)
@@ -359,11 +367,17 @@ def start_session(payload: StartSession):
 
 @router.get("/result")
 def get_result(sessionId: str, request: Request, response: Response):
-    # Cek hasil untuk sessionId yang diminta
-    res = RESULT_MAP.get(sessionId)
+    """
+    Mengembalikan URL ABSOLUT ke file hasil; jika belum ada kembalikan 202 + ready:false.
+    """
+    # Jika FE ngirim sessionId lawas yang tidak pernah dipetakan
+    cur = STATE.get("active_session_id")
+    if sessionId != cur and sessionId not in RESULT_MAP:
+        response.headers["Cache-Control"] = "no-store"
+        return JSONResponse({"ok": False, "reason": "stale_session"}, status_code=410)
 
+    res = RESULT_MAP.get(sessionId)
     if not res:
-        # belum ada → 202 + ready:false (hindari cache)
         response.headers["Cache-Control"] = "no-store"
         return JSONResponse({"ok": True, "ready": False, "message": "waiting"}, status_code=202)
 
@@ -372,29 +386,28 @@ def get_result(sessionId: str, request: Request, response: Response):
         response.headers["Cache-Control"] = "no-store"
         return JSONResponse({"ok": True, "ready": False, "message": "processing"}, status_code=202)
 
-    # Bangun URL ABSOLUT ke file hasil (menghindari masalah proxy Vite)
-    # Mount StaticFiles diberi name="files" → butuh argumen 'path'
+    # Bangun URL publik absolut ke StaticFiles('files')
     try:
         public_abs_url = str(request.url_for("files", path=fp.name))
     except Exception:
-        # fallback kalau url_for gagal, pakai host default :8000
         public_abs_url = f"http://127.0.0.1:8000/files/{fp.name}"
 
-    # Pastikan browser tidak meng-cache polling
+    logging.info("[RESULT] %s -> %s", sessionId, public_abs_url)
+
+    # Hindari cache agar polling FE selalu segar
     response.headers["Cache-Control"] = "no-store"
 
-    # Kembalikan dengan beberapa alias field agar FE mana pun gampang konsumsi
     return {
         "ok": True,
         "ready": True,
-        "file": public_abs_url,
-        "url": public_abs_url,
-        "imageUrl": public_abs_url,
-        "image_url": public_abs_url,
+        "image_url": public_abs_url,   # field utama
+        "url": public_abs_url,         # alias populer
+        "file": public_abs_url,        # alias tambahan
         "name": STATE.get("ui_name"),
         "overlay": STATE.get("ui_choice"),
         "sessionId": sessionId,
     }
+
 
 
 @router.get("/hook")

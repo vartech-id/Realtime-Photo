@@ -82,11 +82,6 @@ PRINTS_DIR = Path(CFG["dslr_prints_dir"]).resolve()
 RESULT_DIR = (ROOT / CFG["result_dir"]).resolve()
 RESULT_DIR.mkdir(parents=True, exist_ok=True)
 
-OVERLAYS = CFG["overlays"]
-TEXT_CFG = CFG.get("text", {}) or {}
-TEXT_DEFAULTS = TEXT_CFG.get("defaults", {}) or {}
-TEXT_BAKE = bool(CFG.get("text_bake", True))
-
 FOCUS = CFG.get("focus", {}) or {}
 FOCUS_EXEC = (CFG.get("focus_exec", {}) or {}).get("enabled", False)
 NIRCMD = FOCUS.get("nircmd_path", "nircmd.exe")
@@ -101,6 +96,27 @@ NAME_START = int(NAMING.get("start", 1))
 COUNTER_PATH = RESULT_DIR / ".counter"
 
 WEBHOOK_TOKEN = (CFG.get("security", {}) or {}).get("webhook_token", "").strip()
+
+def current_text_config():
+    cfg = CONFIG.get()
+    text_cfg = (cfg.get('text') or {})
+    overlays = {k: v for k, v in text_cfg.items() if k not in ('defaults', 'font_path')}
+    defaults = text_cfg.get('defaults', {}) or {}
+    font_path = text_cfg.get('font_path')
+    return {
+        'font_path': font_path,
+        'defaults': defaults,
+        'overlays': overlays,
+        'text_bake': bool(cfg.get('text_bake', True)),
+        'overlay_map': cfg.get('overlays', {}),
+    }
+
+def resolve_overlay_slot(key: str):
+    cfg = current_text_config()
+    overlays = cfg['overlays']
+    slot = overlays.get(key) or {}
+    defaults = cfg['defaults'] or {}
+    return cfg, defaults, slot
 
 # ==================== Helpers ============================
 def gen_session_id() -> str:
@@ -217,6 +233,7 @@ def draw_text_with_stroke(
     fill,
     stroke_fill,
     stroke_width,
+    font_path: Path,
     align="left",
     max_width=None,
     min_font=24
@@ -224,7 +241,7 @@ def draw_text_with_stroke(
     x, y = xy
     if max_width:
         cur = getattr(font, "size", 48)
-        fp = (ROOT / (TEXT_CFG.get("font_path") or "")).resolve()
+        fp = font_path
         while cur >= min_font:
             f = get_font(fp, cur)
             w, _ = _measure_text(draw, text, f)
@@ -233,11 +250,18 @@ def draw_text_with_stroke(
                 break
             cur -= 1
 
+    width, _ = _measure_text(draw, text, font)
+    norm_align = (align or 'left').lower()
+    if norm_align == 'center':
+        x = x - width / 2
+    elif norm_align == 'right':
+        x = x - width
+
     if stroke_width and stroke_fill:
         draw.text((x, y), text, font=font, fill=fill,
-                  stroke_width=stroke_width, stroke_fill=stroke_fill, align=align)
+                  stroke_width=stroke_width, stroke_fill=stroke_fill, align=norm_align)
     else:
-        draw.text((x, y), text, font=font, fill=fill, align=align)
+        draw.text((x, y), text, font=font, fill=fill, align=norm_align)
 
 def bake_image(base_img: Path, overlay_key: str, name_text: Optional[str]) -> Path:
     img = Image.open(base_img).convert("RGBA")
@@ -245,7 +269,8 @@ def bake_image(base_img: Path, overlay_key: str, name_text: Optional[str]) -> Pa
     if img.size != target:
         img = img.resize(target, Image.LANCZOS)
 
-    overlay_rel = OVERLAYS.get(overlay_key)
+    cfg_data, cfg_defaults, slot = resolve_overlay_slot(overlay_key)
+    overlay_rel = cfg_data['overlay_map'].get(overlay_key)
     if not overlay_rel:
         raise FileNotFoundError(f"overlay key '{overlay_key}' tidak ditemukan")
     overlay_path = (ROOT / overlay_rel).resolve()
@@ -255,21 +280,36 @@ def bake_image(base_img: Path, overlay_key: str, name_text: Optional[str]) -> Pa
 
     comp = Image.alpha_composite(img, ov)
 
-    if TEXT_BAKE and (name_text or "").strip():
+    if cfg_data['text_bake'] and (name_text or '').strip():
         draw = ImageDraw.Draw(comp)
-        slot = (TEXT_CFG.get(overlay_key) or {})
-        font_size = int(slot.get("font_size", 48))
-        max_width = int(slot.get("max_width", 900))
-        x = int(slot.get("x", 60))
-        y = int(slot.get("y", 150))
-        color = rgba_from_hex(slot.get("color", "#FFFFFF"))
-        stroke_color = rgba_from_hex(slot.get("stroke_color", "rgba(0,0,0,0.7)"))
-        stroke_w = int(slot.get("stroke_width", TEXT_DEFAULTS.get("stroke_width", 3)))
-        min_font = int(TEXT_DEFAULTS.get("min_font_size", 24))
-        font_path = (ROOT / (TEXT_CFG.get("font_path") or "")).resolve()
+        font_size = int(slot.get('font_size', 48))
+        max_width = int(slot.get('max_width', 900))
+        x = int(slot.get('x', 60))
+        y = int(slot.get('y', 150))
+        color = rgba_from_hex(slot.get('color', '#FFFFFF'))
+        stroke_color = rgba_from_hex(slot.get('stroke_color', 'rgba(0,0,0,0.7)'))
+        stroke_w = int(slot.get('stroke_width', cfg_defaults.get('stroke_width', 3)))
+        min_font = int(cfg_defaults.get('min_font_size', 24))
+        font_path_raw = cfg_data.get('font_path')
+        if font_path_raw:
+            raw_path = Path(font_path_raw)
+            font_path = raw_path if raw_path.is_absolute() else (ROOT / raw_path).resolve()
+        else:
+            font_path = (ROOT / 'asset/fonts/Montserrat-SemiBold.ttf').resolve()
         font = get_font(font_path, font_size)
-        draw_text_with_stroke(draw, (x, y), name_text.strip(), font, color, stroke_color, stroke_w,
-                              align=slot.get("align", "left"), max_width=max_width, min_font=min_font)
+        draw_text_with_stroke(
+            draw,
+            (x, y),
+            name_text.strip(),
+            font,
+            color,
+            stroke_color,
+            stroke_w,
+            font_path,
+            align=slot.get('align', cfg_defaults.get('align', 'left')),
+            max_width=max_width,
+            min_font=min_font,
+        )
 
     out = RESULT_DIR / next_filename()
     comp.convert("RGB").save(out, "JPEG", quality=95)

@@ -1,10 +1,11 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
 const name = ref('')
 const vaccinated = ref('')
+const overlayChoice = computed(() => vaccinated.value === 'true' ? 'B' : 'A')
 const waiting = ref(false)
 const statusMsg = ref('')
 
@@ -12,9 +13,15 @@ async function submitForm(e){
   e.preventDefault()
   if(!name.value || vaccinated.value===''){ alert('Lengkapi data'); return }
 
+  const isVaccinated = vaccinated.value === 'true'
+  const payload = {
+    name: name.value.trim(),
+    overlay: overlayChoice.value,
+    vaccinated: isVaccinated,
+  }
   const res = await fetch('/start-session', {
     method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({ name: name.value.trim(), vaccinated: vaccinated.value==='true' })
+    body: JSON.stringify(payload),
   })
   if(!res.ok){ alert('Gagal start-session'); return }
   const data = await res.json()
@@ -22,7 +29,7 @@ async function submitForm(e){
 
   // waiting overlay + polling
   waiting.value = true
-  statusMsg.value = 'Silakan foto di dslrBooth dan tekan Done…'
+  statusMsg.value = 'Silakan foto di dslrBooth dan tekan Done...'
   const sid = data.sessionId
 
   ;(async function poll(){
@@ -59,7 +66,7 @@ async function submitForm(e){
       <div v-if="waiting" class="absolute inset-0 bg-black/70 backdrop-blur-sm flex flex-col items-center justify-center rounded-md">
         <div class="w-12 h-12 rounded-full border-4 border-white/30 border-t-white animate-spin"></div>
         <p class="mt-4 text-center text-neutral-200">{{ statusMsg }}</p>
-        <p class="text-xs text-neutral-400 mt-2">Menunggu hasil…</p>
+        <p class="text-xs text-neutral-400 mt-2">Menunggu hasil...</p>
       </div>
     </main>
   </div>

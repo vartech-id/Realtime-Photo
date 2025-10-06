@@ -94,6 +94,7 @@ NAME_PATTERN = NAMING.get("pattern", "({NNN})-hasilfoto.jpg")
 NAME_PAD = int(NAMING.get("pad", 3))
 NAME_START = int(NAMING.get("start", 1))
 COUNTER_PATH = RESULT_DIR / ".counter"
+COUNTER_LOCK = threading.Lock()
 
 WEBHOOK_TOKEN = (CFG.get("security", {}) or {}).get("webhook_token", "").strip()
 
@@ -130,13 +131,22 @@ def load_counter() -> int:
         pass
     return NAME_START
 
+def _atomic_write(path: Path, data: str):
+    tmp = path.with_suffix(path.suffix + '.tmp') if path.suffix else path.with_name(path.name + '.tmp')
+    tmp.write_text(data, encoding='utf-8')
+    tmp.replace(path)
+
+
 def save_counter(n: int):
-    COUNTER_PATH.write_text(str(n), encoding="utf-8")
+    with COUNTER_LOCK:
+        _atomic_write(COUNTER_PATH, str(n))
+
 
 def next_filename() -> str:
-    n = load_counter()
-    name = NAME_PATTERN.replace("{NNN}", str(n).zfill(NAME_PAD))
-    save_counter(n + 1)
+    with COUNTER_LOCK:
+        n = load_counter()
+        name = NAME_PATTERN.replace("{NNN}", str(n).zfill(NAME_PAD))
+        _atomic_write(COUNTER_PATH, str(n + 1))
     return name
 
 def _run_nircmd(args):
@@ -335,19 +345,28 @@ WATCH_STOP = threading.Event()
 def watcher_loop():
     logging.info("[WATCH] started on %s", PRINTS_DIR)
     seen: Dict[str, float] = {}
+    retention_seconds = 3600
+    max_seen_entries = 4000
     while not WATCH_STOP.is_set():
+        loop_started = time.time()
         try:
             for p in PRINTS_DIR.glob("*.jp*g"):
                 key = str(p)
                 if key in seen:
                     continue
 
-                mtime = p.stat().st_mtime
+                try:
+                    mtime = p.stat().st_mtime
+                except Exception as stat_err:
+                    logging.warning("[WATCH] stat failed for %s: %s", p, stat_err)
+                    continue
+
                 cutoff = max(APP_BOOT_TIME, LAST_SESSION_START_TS or 0)
                 if mtime < cutoff:
                     continue
 
                 if not wait_file_stable(p, 6.0, 0.25):
+                    logging.debug("[WATCH] skip unstable %s", p)
                     continue
 
                 seen[key] = time.time()
@@ -355,13 +374,27 @@ def watcher_loop():
                     overlay_key = (STATE.get("ui_choice") or "A")
                     name_text = (STATE.get("ui_name") or "")
                     out_path = bake_image(p, overlay_key, name_text)
-                    logging.info("[WATCH] PROCESSED %s → saved %s", p.name, out_path.name)
+                    logging.info("[WATCH] processed %s -> %s", p.name, out_path.name)
                     map_result_to_active_session(out_path)
-                except Exception as e:
-                    logging.error("[WATCH] ERROR processing %s: %s", p, e)
-        except Exception as e:
-            logging.error("[WATCH] loop error: %s", e)
-        time.sleep(0.6)
+                except Exception:
+                    logging.exception("[WATCH] error processing %s", p)
+        except Exception:
+            logging.exception("[WATCH] loop error")
+
+        if seen:
+            now = time.time()
+            cutoff_ts = now - retention_seconds
+            for key, ts in list(seen.items()):
+                if ts < cutoff_ts:
+                    seen.pop(key, None)
+            if len(seen) > max_seen_entries:
+                overflow = len(seen) - max_seen_entries
+                for key, _ in sorted(seen.items(), key=lambda item: item[1])[:overflow]:
+                    seen.pop(key, None)
+
+        elapsed = time.time() - loop_started
+        sleep_for = max(0.2, 0.6 - elapsed)
+        time.sleep(sleep_for)
 
 watcher_thread: Optional[threading.Thread] = None
 

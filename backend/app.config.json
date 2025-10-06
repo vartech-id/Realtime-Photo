@@ -7,10 +7,10 @@
   },
   "text_bake": true,
   "text": {
-    "font_path": "asset/fonts/BASKVILL.TTF",
-    "defaults": { "stroke_width": 3, "align": "left", "fit_mode": "shrink", "min_font_size": 28 },
-    "A": { "x": 60,  "y": 150,  "max_width": 900, "font_size": 48, "color": "#FFFFFF", "stroke_color": "rgba(0,0,0,0.7)" },
-    "B": { "x": 80,  "y": 1320, "max_width": 920, "font_size": 56, "color": "#222222","stroke_color": "rgba(255,255,255,0.85)" }
+    "font_path": "asset/fonts/Montserrat-SemiBold.ttf",
+    "defaults": { "stroke_width": 0, "align": "left", "fit_mode": "shrink", "min_font_size": 10 },
+    "A": { "x": 700,  "y": 1400,  "max_width": 900, "font_size": 30, "color": "#FFFFFF", "stroke_color": "rgba(0,0,0,0.7)" },
+    "B": { "x": 700,  "y": 1400, "max_width": 900, "font_size": 30, "color": "#FFFFFF","stroke_color": "rgba(255,255,255,0.85)" }
   },
   "naming": { "pattern": "({NNN})-hasilfoto.jpg", "pad": 3, "start": 1 },
   "security": { "webhook_token": "" },

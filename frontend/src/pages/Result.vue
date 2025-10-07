@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from "vue"
 
 const imgUrl = ref(null)
+const baseImgUrl = ref(null)
 const fileId = ref(null)
 const statusMsg = ref('Memuat hasil...')
 const sessionId = ref(sessionStorage.getItem('sessionId'))
@@ -39,13 +40,45 @@ async function loadOnce() {
   }
   statusMsg.value = 'Menunggu hasil dari booth...'
   while (true) {
-    const result = await fetchResult(`/api/result?sessionId=${encodeURIComponent(sessionId.value)}`, 'session')
-    if (result === 'ready' || result === 'expired' || result === 'error') return
+    const currentSession = sessionId.value
+    if (!currentSession) {
+      statusMsg.value = 'Session tidak ditemukan.'
+      return
+    }
+    const result = await fetchResult(`/api/result?sessionId=${encodeURIComponent(currentSession)}`, 'session')
+    if (result === 'ready') {
+      const activeSession = sessionId.value
+      if (activeSession && !driveReady.value) {
+        await pollDriveUntilReady(activeSession)
+      }
+      return
+    }
+    if (result === 'expired' || result === 'error') return
     await delay(800)
   }
 }
 
-async function fetchResult(url, forcedSource) {
+async function pollDriveUntilReady(activeSession) {
+  let attempts = 0
+  while (sessionId.value === activeSession && !driveReady.value) {
+    await delay(1500)
+    attempts += 1
+    const outcome = await fetchResult(
+      `/api/result?sessionId=${encodeURIComponent(activeSession)}`,
+      'session',
+      { skipImageUpdate: true }
+    )
+    if (outcome === 'expired' || outcome === 'error') {
+      return
+    }
+    if (attempts >= 120) {
+      console.warn('Drive status polling timed out')
+      return
+    }
+  }
+}
+
+async function fetchResult(url, forcedSource, options = {}) {
   try {
     const res = await fetch(url)
     if (res.status === 410) {
@@ -60,7 +93,7 @@ async function fetchResult(url, forcedSource) {
       return 'pending'
     }
     const source = forcedSource ?? res.headers.get('X-Result-Source') ?? undefined
-    apply(data, source)
+    apply(data, source, options)
     return 'ready'
   } catch (err) {
     console.error(err)
@@ -69,15 +102,21 @@ async function fetchResult(url, forcedSource) {
   }
 }
 
-function apply(d, source) {
+function apply(d, source, options = {}) {
   const url = d.image_url || d.imgUrl || d.url || d.file
   if (!url) {
     statusMsg.value = 'URL hasil tidak ditemukan.'
     return
   }
   const sep = url.includes('?') ? '&' : '?'
-  imgUrl.value = `${url}${sep}v=${Date.now()}`
-  showQr.value = false
+  const skipImageUpdate = options.skipImageUpdate
+  if (!skipImageUpdate || !imgUrl.value || baseImgUrl.value !== url) {
+    baseImgUrl.value = url
+    imgUrl.value = `${url}${sep}v=${Date.now()}`
+  }
+  if (!skipImageUpdate) {
+    showQr.value = false
+  }
   const id = d.fileId ?? d.sessionId ?? d.name ?? null
   if (id) fileId.value = id
   if (d.sessionId && !sessionId.value) {
@@ -129,7 +168,7 @@ onMounted(loadOnce)
       </div>
       <p class="text-sm text-neutral-400 mt-3">{{ statusMsg }}</p>
       <p v-if="driveStatusMsg" class="text-sm text-neutral-400 mt-1">{{ driveStatusMsg }}</p>
-      <a
+      <!-- <a
         v-if="driveReady && driveShareLink"
         :href="driveShareLink"
         target="_blank"
@@ -137,7 +176,7 @@ onMounted(loadOnce)
         class="block text-sm text-blue-300 underline mt-1"
       >
         Buka di Google Drive
-      </a>
+      </a> -->
       <div v-if="driveReady && showQr && qrUrl" class="mt-4 flex justify-center">
         <img :src="qrUrl" class="w-48 h-48 border-4 border-white/20 rounded-xl bg-white" alt="QR Google Drive" />
       </div>

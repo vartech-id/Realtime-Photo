@@ -1258,3 +1258,109 @@ FileNotFoundError: [Errno 2] No such file or directory: 'backend\\asset\\overlay
 2025-10-07 12:59:30,905 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
 2025-10-07 12:59:48,681 INFO [RESULT] fallback (012)-hasilfoto.jpg for session None
 2025-10-07 13:06:52,974 INFO [RESULT] fallback (012)-hasilfoto.jpg for session None
+2025-10-07 20:33:55,192 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 20:33:55,202 INFO [DRIVE] uploader initialized target=1HuWlXTY_DWxEnTC2vHrlfSiTRUHwhcz8 token=C:\Users\flip3\Documents\Repository\Realtime Photo\backend\server\services\drive-uploader\token.json
+2025-10-07 20:34:50,402 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 20:34:50,407 INFO [DRIVE] uploader initialized target=1HuWlXTY_DWxEnTC2vHrlfSiTRUHwhcz8 token=C:\Users\flip3\Documents\Repository\Realtime Photo\backend\server\services\drive-uploader\token.json
+2025-10-07 20:34:50,742 INFO [DRIVE] token refreshed
+2025-10-07 20:34:50,752 INFO file_cache is only supported with oauth2client<4.0.0
+2025-10-07 20:34:50,770 INFO [DRIVE] service ready
+2025-10-07 20:34:50,771 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 20:36:45,918 INFO [SESSION] start-session sid=s1759844205918 overlay=B name='Wendy' cutoff=1759844205.919
+2025-10-07 20:36:46,050 INFO [FOCUS] dslrBooth activated
+2025-10-07 20:36:47,432 INFO HOOK event=session_end
+2025-10-07 20:36:47,925 INFO [FOCUS] web app activated
+2025-10-07 20:37:03,563 INFO [SESSION] start-session sid=s1759844223563 overlay=A name='Popo' cutoff=1759844223.563
+2025-10-07 20:37:03,705 INFO [FOCUS] dslrBooth activated
+2025-10-07 20:37:05,778 INFO HOOK event=session_start
+2025-10-07 20:37:16,847 INFO [WATCH] processed 20251007_203715_783.jpg -> (013)-hasilfoto.jpg
+2025-10-07 20:37:16,847 INFO [DRIVE] queue upload C:\Users\flip3\Documents\Repository\Realtime Photo\backend\asset\hasil\foto-plus-overlay\(013)-hasilfoto.jpg
+2025-10-07 20:37:16,848 INFO [DRIVE] upload start (013)-hasilfoto.jpg
+2025-10-07 20:37:16,848 INFO [WATCH] MAPPED result to session s1759844223563 → C:\Users\flip3\Documents\Repository\Realtime Photo\backend\asset\hasil\foto-plus-overlay\(013)-hasilfoto.jpg
+2025-10-07 20:37:17,635 INFO [RESULT] s1759844223563 -> http://127.0.0.1:8000/files/(013)-hasilfoto.jpg
+2025-10-07 20:37:18,151 INFO HOOK event=session_end
+2025-10-07 20:37:18,653 INFO [FOCUS] web app activated
+2025-10-07 20:37:21,354 INFO [DRIVE] upload success (013)-hasilfoto.jpg id=1UvbpUR0GSBzlrZmRd7mjbvsOa_sT6vEy
+2025-10-07 20:38:28,229 INFO [RESULT] s1759844223563 -> http://127.0.0.1:8000/files/(013)-hasilfoto.jpg
+2025-10-07 20:46:15,408 INFO [SESSION] start-session sid=s1759844775408 overlay=A name='Keysha' cutoff=1759844775.409
+2025-10-07 20:46:15,548 INFO [FOCUS] dslrBooth activated
+2025-10-07 20:46:18,599 INFO HOOK event=session_start
+2025-10-07 20:46:25,256 INFO HOOK event=session_end
+2025-10-07 20:46:25,256 INFO [HOOK] Mapped last_processed_path to session s1759844775408 → C:\Users\flip3\Documents\Repository\Realtime Photo\backend\asset\hasil\foto-plus-overlay\(013)-hasilfoto.jpg
+2025-10-07 20:46:25,933 INFO [FOCUS] web app activated
+2025-10-07 20:46:25,934 INFO [RESULT] s1759844775408 -> http://127.0.0.1:8000/files/(013)-hasilfoto.jpg
+2025-10-07 20:46:28,254 INFO HOOK event=session_start
+2025-10-07 20:46:37,926 INFO [WATCH] processed 20251007_204637_147.jpg -> (014)-hasilfoto.jpg
+2025-10-07 20:46:37,926 INFO [DRIVE] queue upload C:\Users\flip3\Documents\Repository\Realtime Photo\backend\asset\hasil\foto-plus-overlay\(014)-hasilfoto.jpg
+2025-10-07 20:46:37,927 INFO [WATCH] No active_session_id; queueing last_file=C:\Users\flip3\Documents\Repository\Realtime Photo\backend\asset\hasil\foto-plus-overlay\(014)-hasilfoto.jpg
+2025-10-07 20:46:37,927 INFO [DRIVE] upload start (014)-hasilfoto.jpg
+2025-10-07 20:46:39,310 INFO HOOK event=session_end
+2025-10-07 20:46:39,818 INFO [FOCUS] web app activated
+2025-10-07 20:46:41,192 INFO [DRIVE] upload success (014)-hasilfoto.jpg id=11sc1D9aqB_xTrwT7AVKo6TmLNpy08tuo
+2025-10-07 20:46:51,846 INFO [RESULT] s1759844775408 -> http://127.0.0.1:8000/files/(013)-hasilfoto.jpg
+2025-10-07 20:47:05,002 INFO [SESSION] start-session sid=s1759844825002 overlay=A name='Joko' cutoff=1759844825.003
+2025-10-07 20:47:05,003 INFO [SESSION] Attached pending file to new session s1759844825002 → C:\Users\flip3\Documents\Repository\Realtime Photo\backend\asset\hasil\foto-plus-overlay\(014)-hasilfoto.jpg
+2025-10-07 20:47:05,131 INFO [FOCUS] dslrBooth activated
+2025-10-07 20:47:05,145 INFO [RESULT] s1759844825002 -> http://127.0.0.1:8000/files/(014)-hasilfoto.jpg
+2025-10-07 20:47:06,842 INFO HOOK event=session_start
+2025-10-07 20:47:16,375 INFO [WATCH] processed 20251007_204715_742.jpg -> (015)-hasilfoto.jpg
+2025-10-07 20:47:16,377 INFO [DRIVE] queue upload C:\Users\flip3\Documents\Repository\Realtime Photo\backend\asset\hasil\foto-plus-overlay\(015)-hasilfoto.jpg
+2025-10-07 20:47:16,377 INFO [WATCH] MAPPED result to session s1759844825002 → C:\Users\flip3\Documents\Repository\Realtime Photo\backend\asset\hasil\foto-plus-overlay\(015)-hasilfoto.jpg
+2025-10-07 20:47:16,377 INFO [DRIVE] upload start (015)-hasilfoto.jpg
+2025-10-07 20:47:18,117 INFO HOOK event=session_end
+2025-10-07 20:47:18,616 INFO [FOCUS] web app activated
+2025-10-07 20:47:19,433 INFO [DRIVE] upload success (015)-hasilfoto.jpg id=1JNE9sKEiQx9guOLB9_d9toQ40-_SGnt7
+2025-10-07 20:54:01,239 INFO [SESSION] start-session sid=s1759845241239 overlay=A name='Osinki' cutoff=1759845241.239
+2025-10-07 20:54:01,380 INFO [FOCUS] dslrBooth activated
+2025-10-07 20:54:04,182 INFO HOOK event=session_start
+2025-10-07 20:54:13,969 INFO [WATCH] processed 20251007_205413_028.jpg -> (001)-hasilfoto.jpg
+2025-10-07 20:54:13,970 INFO [DRIVE] queue upload C:\Users\flip3\Documents\Repository\Realtime Photo\backend\asset\hasil\foto-plus-overlay\(001)-hasilfoto.jpg
+2025-10-07 20:54:13,970 INFO [WATCH] MAPPED result to session s1759845241239 → C:\Users\flip3\Documents\Repository\Realtime Photo\backend\asset\hasil\foto-plus-overlay\(001)-hasilfoto.jpg
+2025-10-07 20:54:13,970 INFO [DRIVE] upload start (001)-hasilfoto.jpg
+2025-10-07 20:54:14,621 INFO [RESULT] s1759845241239 -> http://127.0.0.1:8000/files/(001)-hasilfoto.jpg
+2025-10-07 20:54:17,692 INFO HOOK event=session_end
+2025-10-07 20:54:17,985 INFO [DRIVE] upload success (001)-hasilfoto.jpg id=1CHIttQgPnbAyoHXHB1K-r23sn8gvVoOi
+2025-10-07 20:54:18,195 INFO [FOCUS] web app activated
+2025-10-07 20:55:01,101 INFO [SESSION] start-session sid=s1759845301101 overlay=B name='Popi' cutoff=1759845301.101
+2025-10-07 20:55:01,243 INFO [FOCUS] dslrBooth activated
+2025-10-07 20:55:03,783 INFO HOOK event=session_start
+2025-10-07 20:55:13,463 INFO [WATCH] processed 20251007_205512_633.jpg -> (002)-hasilfoto.jpg
+2025-10-07 20:55:13,464 INFO [DRIVE] queue upload C:\Users\flip3\Documents\Repository\Realtime Photo\backend\asset\hasil\foto-plus-overlay\(002)-hasilfoto.jpg
+2025-10-07 20:55:13,466 INFO [WATCH] MAPPED result to session s1759845301101 → C:\Users\flip3\Documents\Repository\Realtime Photo\backend\asset\hasil\foto-plus-overlay\(002)-hasilfoto.jpg
+2025-10-07 20:55:13,466 INFO [DRIVE] upload start (002)-hasilfoto.jpg
+2025-10-07 20:55:13,623 INFO [RESULT] s1759845301101 -> http://127.0.0.1:8000/files/(002)-hasilfoto.jpg
+2025-10-07 20:55:14,821 INFO HOOK event=session_end
+2025-10-07 20:55:15,328 INFO [FOCUS] web app activated
+2025-10-07 20:55:16,305 INFO [DRIVE] upload success (002)-hasilfoto.jpg id=1nNcnXNDD7o48A3mx6hj0L0xCbBtt_TRz
+2025-10-07 23:25:34,338 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 23:25:34,340 INFO [DRIVE] uploader initialized target=1HuWlXTY_DWxEnTC2vHrlfSiTRUHwhcz8 token=C:\Users\flip3\Documents\Repository\Realtime Photo\backend\server\services\drive-uploader\token.json
+2025-10-07 23:25:34,753 INFO [DRIVE] token refreshed
+2025-10-07 23:25:34,769 INFO file_cache is only supported with oauth2client<4.0.0
+2025-10-07 23:25:34,783 INFO [DRIVE] service ready
+2025-10-07 23:25:34,783 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 23:25:35,277 INFO [SESSION] start-session sid=s1759854335277 overlay=A name='DIVA' cutoff=1759854335.277
+2025-10-07 23:25:35,443 INFO [FOCUS] dslrBooth activated
+2025-10-07 23:25:38,368 INFO HOOK event=session_start
+2025-10-07 23:25:48,530 INFO [WATCH] processed 20251007_232547_333.jpg -> (003)-hasilfoto.jpg
+2025-10-07 23:25:48,530 INFO [DRIVE] queue upload C:\Users\flip3\Documents\Repository\Realtime Photo\backend\asset\hasil\foto-plus-overlay\(003)-hasilfoto.jpg
+2025-10-07 23:25:48,532 INFO [DRIVE] upload start (003)-hasilfoto.jpg
+2025-10-07 23:25:48,532 INFO [WATCH] MAPPED result to session s1759854335277 → C:\Users\flip3\Documents\Repository\Realtime Photo\backend\asset\hasil\foto-plus-overlay\(003)-hasilfoto.jpg
+2025-10-07 23:25:48,632 INFO [RESULT] s1759854335277 -> http://127.0.0.1:8000/files/(003)-hasilfoto.jpg
+2025-10-07 23:25:50,728 INFO HOOK event=session_end
+2025-10-07 23:25:51,234 INFO [FOCUS] web app activated
+2025-10-07 23:25:51,694 INFO [DRIVE] upload success (003)-hasilfoto.jpg id=1DidQ643EqmWt8ZnwCtvTzqlAqn40hjxG
+2025-10-07 23:26:25,257 INFO [RESULT] s1759854335277 -> http://127.0.0.1:8000/files/(003)-hasilfoto.jpg
+2025-10-07 23:26:41,180 INFO [RESULT] s1759854335277 -> http://127.0.0.1:8000/files/(003)-hasilfoto.jpg
+2025-10-07 23:29:50,293 INFO [SESSION] start-session sid=s1759854590293 overlay=B name='Rexa' cutoff=1759854590.293
+2025-10-07 23:29:50,466 INFO [FOCUS] dslrBooth activated
+2025-10-07 23:29:52,596 INFO HOOK event=session_start
+2025-10-07 23:30:02,562 INFO [WATCH] processed 20251007_233001_535.jpg -> (004)-hasilfoto.jpg
+2025-10-07 23:30:02,562 INFO [DRIVE] queue upload C:\Users\flip3\Documents\Repository\Realtime Photo\backend\asset\hasil\foto-plus-overlay\(004)-hasilfoto.jpg
+2025-10-07 23:30:02,563 INFO [WATCH] MAPPED result to session s1759854590293 → C:\Users\flip3\Documents\Repository\Realtime Photo\backend\asset\hasil\foto-plus-overlay\(004)-hasilfoto.jpg
+2025-10-07 23:30:02,563 INFO [DRIVE] upload start (004)-hasilfoto.jpg
+2025-10-07 23:30:02,636 INFO [RESULT] s1759854590293 -> http://127.0.0.1:8000/files/(004)-hasilfoto.jpg
+2025-10-07 23:30:03,614 INFO HOOK event=session_end
+2025-10-07 23:30:04,114 INFO [FOCUS] web app activated
+2025-10-07 23:30:04,623 INFO [RESULT] s1759854590293 -> http://127.0.0.1:8000/files/(004)-hasilfoto.jpg
+2025-10-07 23:30:05,335 INFO [DRIVE] upload success (004)-hasilfoto.jpg id=1i1zOIbvf5ZVeDyzXTpCurVFMdYXuJ2d4
+2025-10-07 23:30:06,635 INFO [RESULT] s1759854590293 -> http://127.0.0.1:8000/files/(004)-hasilfoto.jpg

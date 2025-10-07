@@ -11,7 +11,7 @@ if str(PARENT_DIR) not in sys.path:
 
 from fastapi import FastAPI, APIRouter, Request, Response, Query, HTTPException   # <-- Response ditambahkan
 from fastapi.middleware.cors import CORSMiddleware  
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from PIL import Image, ImageDraw, ImageFont
@@ -19,9 +19,11 @@ from PIL import Image, ImageDraw, ImageFont
 try:
     from server.services.config_store import locate_config, read_config, write_config
     from server.services.config import CONFIG
+    from server.services import drive_uploader_service as drive_uploader
 except ImportError:  # pragma: no cover - fallback for package-relative execution
     from .services.config_store import locate_config, read_config, write_config
     from .services.config import CONFIG
+    from .services import drive_uploader_service as drive_uploader
 # ==================== Paths & Logging ====================
 ROOT = Path(__file__).resolve().parents[1]  # -> backend/
 LOG_DIR = ROOT / "logs"
@@ -82,6 +84,9 @@ LAST_SESSION_START_TS: Optional[float] = None
 PRINTS_DIR = Path(CFG["dslr_prints_dir"]).resolve()
 RESULT_DIR = (ROOT / CFG["result_dir"]).resolve()
 RESULT_DIR.mkdir(parents=True, exist_ok=True)
+
+DRIVE_CFG = CFG.get("drive") or {}
+drive_uploader.initialize(ROOT, DRIVE_CFG)
 
 FOCUS = CFG.get("focus", {}) or {}
 FOCUS_EXEC = (CFG.get("focus_exec", {}) or {}).get("enabled", False)
@@ -341,6 +346,7 @@ def bake_image(base_img: Path, overlay_key: str, name_text: Optional[str]) -> Pa
     return out
 
 def map_result_to_active_session(file_path: Path):
+    drive_uploader.enqueue_upload(file_path, session_id=STATE.get("active_session_id"))
     sid = STATE.get("active_session_id")
     if not sid:
         logging.info("[WATCH] No active_session_id; queueing last_file=%s", file_path)
@@ -417,6 +423,7 @@ watcher_thread: Optional[threading.Thread] = None
 def on_startup():
     RESULT_DIR.mkdir(parents=True, exist_ok=True)
     PRINTS_DIR.mkdir(parents=True, exist_ok=True)
+    drive_uploader.on_startup()
     global watcher_thread
     watcher_thread = threading.Thread(target=watcher_loop, daemon=True)
     watcher_thread.start()
@@ -426,6 +433,7 @@ def on_shutdown():
     WATCH_STOP.set()
     if watcher_thread:
         watcher_thread.join(timeout=2)
+    drive_uploader.on_shutdown()
 
 # ==================== API Models =========================
 class StartSession(BaseModel):
@@ -486,6 +494,7 @@ def start_session(payload: StartSession):
     if pending and Path(pending).exists():
         RESULT_MAP[sid] = {"path": pending, "ts": time.time()}
         logging.info("[SESSION] Attached pending file to new session %s â†’ %s", sid, pending)
+        drive_uploader.enqueue_upload(Path(pending), session_id=sid)
 
     try_focus_to_booth()
     return {"ok": True, "sessionId": sid}
@@ -553,6 +562,12 @@ def get_result(
             "name": fallback_path.stem,
             "overlay": None,
             "sessionId": sessionId,
+            "drive": {"status": "fallback"},
+            "driveReady": False,
+            "driveFileId": None,
+            "driveShareLink": None,
+            "driveQrUrl": None,
+            "driveStatus": "fallback",
         }
 
     cur = STATE.get("active_session_id")
@@ -588,6 +603,17 @@ def get_result(
     response.headers["Cache-Control"] = "no-store"
     response.headers["X-Result-Source"] = "session"
 
+    drive_info = drive_uploader.get_status_for_path(fp)
+    drive_status = drive_info.get("status")
+    drive_ready = drive_status == "ready"
+    drive_file_id = drive_info.get("file_id")
+    drive_qr_url = None
+    if drive_ready and drive_file_id:
+        try:
+            drive_qr_url = str(request.url_for("drive_qr", file_id=drive_file_id))
+        except Exception:
+            drive_qr_url = f"http://127.0.0.1:8000/drive/qr/{drive_file_id}"
+
     return {
         "ok": True,
         "ready": True,
@@ -597,7 +623,24 @@ def get_result(
         "name": STATE.get("ui_name"),
         "overlay": STATE.get("ui_choice"),
         "sessionId": sessionId,
+        "drive": drive_info,
+        "driveReady": drive_ready,
+        "driveFileId": drive_file_id,
+        "driveShareLink": drive_info.get("share_link"),
+        "driveQrUrl": drive_qr_url,
+        "driveStatus": drive_status,
+        "driveStatusMessage": drive_info.get("message"),
     }
+
+
+@router.get("/drive/qr/{file_id}", name="drive_qr")
+def drive_qr(file_id: str):
+    buffer = drive_uploader.build_qr_png(file_id)
+    if not buffer:
+        raise HTTPException(status_code=404, detail="QR belum tersedia")
+    resp = StreamingResponse(buffer, media_type="image/png")
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
 @router.get("/hook")
 async def hook(request: Request):
     """
@@ -629,6 +672,7 @@ async def hook(request: Request):
             if lp and Path(lp).exists():
                 RESULT_MAP[sid] = {"path": lp, "ts": time.time()}
                 logging.info("[HOOK] Mapped last_processed_path to session %s â†’ %s", sid, lp)
+                drive_uploader.enqueue_upload(Path(lp), session_id=sid)
 
         # pindah fokus balik ke web (setelah dslrBooth Done)
         time.sleep(0.4)

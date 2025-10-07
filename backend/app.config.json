@@ -49,5 +49,12 @@
   },
   "focus_exec": {
     "enabled": true
+  },
+  "drive": {
+    "enabled": true,
+    "target_folder_id": "1HuWlXTY_DWxEnTC2vHrlfSiTRUHwhcz8",
+    "token_file": "server/services/drive-uploader/token.json",
+    "credentials_file": "server/services/drive-uploader/client_secrets.json",
+    "cleanup_local": false
   }
 }

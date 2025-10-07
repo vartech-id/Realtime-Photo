@@ -1,13 +1,26 @@
-﻿<script setup>
-import { onMounted, ref } from 'vue'
+<script setup>
+import { computed, onMounted, ref } from "vue"
 
 const imgUrl = ref(null)
 const fileId = ref(null)
 const statusMsg = ref('Memuat hasil...')
 const sessionId = ref(sessionStorage.getItem('sessionId'))
 const enableFallback = import.meta.env.VITE_RESULT_FALLBACK === '1'
+const drive = ref(null)
+const showQr = ref(false)
+const qrUrl = ref(null)
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms))
+const driveReady = computed(() => drive.value?.status === 'ready')
+const driveStatusMsg = computed(() => {
+  const info = drive.value
+  if (!info || !info.status) return null
+  if (info.status === 'ready') return 'Tautan Google Drive siap.'
+  if (info.status === 'uploading' || info.status === 'pending') return 'Mengunggah ke Google Drive...'
+  if (info.status === 'error') return info.message ? `Upload gagal: ${info.message}` : 'Upload ke Google Drive gagal.'
+  return null
+})
+const driveShareLink = computed(() => drive.value?.share_link ?? null)
 
 async function loadOnce() {
   if (enableFallback) {
@@ -64,6 +77,7 @@ function apply(d, source) {
   }
   const sep = url.includes('?') ? '&' : '?'
   imgUrl.value = `${url}${sep}v=${Date.now()}`
+  showQr.value = false
   const id = d.fileId ?? d.sessionId ?? d.name ?? null
   if (id) fileId.value = id
   if (d.sessionId && !sessionId.value) {
@@ -74,6 +88,21 @@ function apply(d, source) {
     statusMsg.value = 'Menampilkan contoh hasil untuk desain.'
   } else {
     statusMsg.value = fileId.value ? `File ${fileId.value} siap.` : 'Hasil siap.'
+  }
+
+  const normalizedDrive = d.drive ? { ...d.drive } : {}
+  if (d.driveStatus && !normalizedDrive.status) normalizedDrive.status = d.driveStatus
+  if (d.driveReady) normalizedDrive.status = 'ready'
+  if (d.driveFileId && !normalizedDrive.file_id) normalizedDrive.file_id = d.driveFileId
+  if (d.driveShareLink && !normalizedDrive.share_link) normalizedDrive.share_link = d.driveShareLink
+  if (d.driveStatusMessage && !normalizedDrive.message) normalizedDrive.message = d.driveStatusMessage
+  drive.value = Object.keys(normalizedDrive).length ? normalizedDrive : null
+
+  if (d.driveReady && d.driveFileId) {
+    const baseQr = d.driveQrUrl || `/api/drive/qr/${encodeURIComponent(d.driveFileId)}`
+    qrUrl.value = `${baseQr}${baseQr.includes('?') ? '&' : '?'}v=${Date.now()}`
+  } else {
+    qrUrl.value = null
   }
 }
 
@@ -88,11 +117,30 @@ onMounted(loadOnce)
         <img v-if="imgUrl" :src="imgUrl" class="absolute inset-0 w-full h-full object-cover" alt="hasil" />
         <div v-else class="absolute inset-0 grid place-items-center text-neutral-400">{{ statusMsg }}</div>
       </div>
-      <div class="flex gap-3">
-        <button class="px-4 py-2 bg-white text-black font-bold rounded-md" @click="alert('QR coming soon')">QR</button>
+      <div class="flex gap-3 items-start">
+        <button
+          v-if="driveReady"
+          class="px-4 py-2 bg-white text-black font-bold rounded-md"
+          @click="showQr = !showQr"
+        >
+          {{ showQr ? 'Tutup QR' : 'QR' }}
+        </button>
         <router-link to="/" class="px-4 py-2 bg-white text-black font-bold rounded-md">Home</router-link>
       </div>
       <p class="text-sm text-neutral-400 mt-3">{{ statusMsg }}</p>
+      <p v-if="driveStatusMsg" class="text-sm text-neutral-400 mt-1">{{ driveStatusMsg }}</p>
+      <a
+        v-if="driveReady && driveShareLink"
+        :href="driveShareLink"
+        target="_blank"
+        rel="noopener"
+        class="block text-sm text-blue-300 underline mt-1"
+      >
+        Buka di Google Drive
+      </a>
+      <div v-if="driveReady && showQr && qrUrl" class="mt-4 flex justify-center">
+        <img :src="qrUrl" class="w-48 h-48 border-4 border-white/20 rounded-xl bg-white" alt="QR Google Drive" />
+      </div>
     </main>
   </div>
 </template>

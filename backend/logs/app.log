@@ -1028,3 +1028,233 @@ FileNotFoundError: [Errno 2] No such file or directory: 'backend\\asset\\overlay
 2025-10-06 17:34:21,058 INFO [FOCUS] web app activated
 2025-10-06 17:58:06,375 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
 2025-10-06 17:58:06,381 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-06 19:18:57,964 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-06 19:18:57,972 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-06 19:23:03,828 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-06 19:23:03,835 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-06 19:24:23,959 INFO [SESSION] start-session sid=s1759753463959 overlay=B name='Joko Sudiro' cutoff=1759753463.960
+2025-10-06 19:24:24,189 INFO [FOCUS] dslrBooth activated
+2025-10-06 19:24:30,756 INFO HOOK event=session_start
+2025-10-06 19:24:40,994 INFO [WATCH] PROCESSED 20251006_192440_111.jpg \u2192 saved (003)-hasilfoto.jpg
+2025-10-06 19:24:40,994 INFO [WATCH] MAPPED result to session s1759753463959 \u2192 C:\Users\flip3\Documents\Repository\Realtime Photo\backend\asset\hasil\foto-plus-overlay\(003)-hasilfoto.jpg
+2025-10-06 19:24:41,926 INFO [RESULT] s1759753463959 -> http://127.0.0.1:8000/files/(003)-hasilfoto.jpg
+2025-10-06 19:24:41,959 INFO [RESULT] s1759753463959 -> http://127.0.0.1:8000/files/(003)-hasilfoto.jpg
+2025-10-06 19:24:42,896 INFO HOOK event=session_end
+2025-10-06 19:24:43,473 INFO [FOCUS] web app activated
+2025-10-06 19:29:50,578 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-06 19:29:50,585 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-06 19:32:03,393 INFO [SESSION] start-session sid=s1759753923393 overlay=A name='Samuel' cutoff=1759753923.393
+2025-10-06 19:32:03,588 INFO [FOCUS] dslrBooth activated
+2025-10-06 19:32:06,279 INFO HOOK event=session_end
+2025-10-06 19:32:06,792 INFO [FOCUS] web app activated
+2025-10-06 19:32:13,880 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-06 19:32:13,886 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-06 19:32:26,966 INFO [SESSION] start-session sid=s1759753946966 overlay=A name='Samuel' cutoff=1759753946.966
+2025-10-06 19:32:27,093 INFO [FOCUS] dslrBooth activated
+2025-10-06 19:32:29,012 INFO HOOK event=session_start
+2025-10-06 19:32:38,948 INFO [WATCH] PROCESSED 20251006_193238_383.jpg \u2192 saved (001)-hasilfoto.jpg
+2025-10-06 19:32:38,948 INFO [WATCH] MAPPED result to session s1759753946966 \u2192 C:\Users\flip3\Documents\Repository\Realtime Photo\backend\asset\hasil\foto-plus-overlay\(001)-hasilfoto.jpg
+2025-10-06 19:32:39,171 INFO [RESULT] s1759753946966 -> http://127.0.0.1:8000/files/(001)-hasilfoto.jpg
+2025-10-06 19:32:39,189 INFO [RESULT] s1759753946966 -> http://127.0.0.1:8000/files/(001)-hasilfoto.jpg
+2025-10-06 19:32:41,238 INFO HOOK event=session_end
+2025-10-06 19:32:41,747 INFO [FOCUS] web app activated
+2025-10-06 19:34:48,268 INFO [SESSION] start-session sid=s1759754088268 overlay=A name='Sasas' cutoff=1759754088.268
+2025-10-06 19:34:48,379 INFO [FOCUS] dslrBooth activated
+2025-10-06 19:46:38,155 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-06 19:46:38,162 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-06 19:47:48,056 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-06 19:47:48,062 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-06 19:49:59,562 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-06 19:49:59,569 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-06 19:53:11,993 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-06 19:53:12,000 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-06 19:53:49,117 INFO HOOK event=session_end
+2025-10-06 19:53:49,628 INFO [FOCUS] web app activated
+2025-10-06 19:54:09,268 INFO [SESSION] start-session sid=s1759755249268 overlay=B name='JASARAHARJA RUMAH KITA' cutoff=1759755249.268
+2025-10-06 19:54:09,475 INFO [FOCUS] dslrBooth activated
+2025-10-06 19:54:11,821 INFO HOOK event=session_start
+2025-10-06 19:54:22,634 INFO [WATCH] processed 20251006_195421_719.jpg -> (002)-hasilfoto.jpg
+2025-10-06 19:54:22,635 INFO [WATCH] MAPPED result to session s1759755249268 \u2192 C:\Users\flip3\Documents\Repository\Realtime Photo\backend\asset\hasil\foto-plus-overlay\(002)-hasilfoto.jpg
+2025-10-06 19:54:22,930 INFO [RESULT] s1759755249268 -> http://127.0.0.1:8000/files/(002)-hasilfoto.jpg
+2025-10-06 19:54:22,941 INFO [RESULT] s1759755249268 -> http://127.0.0.1:8000/files/(002)-hasilfoto.jpg
+2025-10-06 19:54:24,626 INFO HOOK event=session_end
+2025-10-06 19:54:25,130 INFO [FOCUS] web app activated
+2025-10-06 20:00:00,596 INFO [SESSION] start-session sid=s1759755600596 overlay=A name='sasas' cutoff=1759755600.597
+2025-10-06 20:00:00,731 INFO [FOCUS] dslrBooth activated
+2025-10-06 20:00:02,729 INFO HOOK event=session_start
+2025-10-06 20:00:12,316 INFO [WATCH] processed 20251006_200011_676.jpg -> (003)-hasilfoto.jpg
+2025-10-06 20:00:12,316 INFO [WATCH] MAPPED result to session s1759755600596 \u2192 C:\Users\flip3\Documents\Repository\Realtime Photo\backend\asset\hasil\foto-plus-overlay\(003)-hasilfoto.jpg
+2025-10-06 20:00:13,939 INFO [RESULT] s1759755600596 -> http://127.0.0.1:8000/files/(003)-hasilfoto.jpg
+2025-10-06 20:00:13,947 INFO [RESULT] s1759755600596 -> http://127.0.0.1:8000/files/(003)-hasilfoto.jpg
+2025-10-06 20:00:14,555 INFO HOOK event=session_end
+2025-10-06 20:00:15,077 INFO [FOCUS] web app activated
+2025-10-07 11:00:23,826 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 11:00:23,834 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 11:10:51,328 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 11:10:51,337 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 11:11:15,093 INFO [SESSION] start-session sid=s1759810275093 overlay=B name='Jaka Sumbing' cutoff=1759810275.093
+2025-10-07 11:11:15,246 INFO [FOCUS] dslrBooth activated
+2025-10-07 11:11:18,015 INFO HOOK event=session_start
+2025-10-07 11:11:29,680 INFO [WATCH] processed 20251007_111128_354.jpg -> (004)-hasilfoto.jpg
+2025-10-07 11:11:29,680 INFO [WATCH] MAPPED result to session s1759810275093 → C:\Users\flip3\Documents\Repository\Realtime Photo\backend\asset\hasil\foto-plus-overlay\(004)-hasilfoto.jpg
+2025-10-07 11:11:30,424 INFO [RESULT] s1759810275093 -> http://127.0.0.1:8000/files/(004)-hasilfoto.jpg
+2025-10-07 11:11:30,431 INFO [RESULT] s1759810275093 -> http://127.0.0.1:8000/files/(004)-hasilfoto.jpg
+2025-10-07 11:11:40,918 INFO HOOK event=session_end
+2025-10-07 11:11:41,410 INFO [FOCUS] web app activated
+2025-10-07 11:13:57,080 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 11:13:57,088 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 11:14:19,316 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 11:14:19,324 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 11:14:28,310 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 11:14:28,317 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 11:14:30,707 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 11:14:30,713 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 11:14:32,524 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 11:14:32,532 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 11:14:36,138 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 11:14:36,145 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 11:14:40,371 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 11:14:40,378 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 11:14:52,194 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 11:14:52,204 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 11:15:23,443 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 11:15:23,454 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 11:19:19,745 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 11:19:19,754 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 11:19:28,900 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 11:19:28,910 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 11:19:43,249 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 11:19:43,257 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 11:21:01,506 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 11:21:01,513 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 11:21:20,930 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 11:21:20,938 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 11:22:06,944 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 11:22:06,954 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 11:22:09,961 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 11:22:09,970 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 11:22:12,950 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 11:22:12,957 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 11:22:15,318 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 11:22:15,324 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 11:22:21,882 INFO [RESULT] fallback (004)-hasilfoto.jpg for session None
+2025-10-07 11:22:40,161 INFO [RESULT] fallback (004)-hasilfoto.jpg for session None
+2025-10-07 11:25:42,618 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 11:25:42,626 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 11:25:47,971 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 11:25:47,977 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 11:25:49,698 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 11:25:49,705 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 11:25:52,042 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 11:25:52,049 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 11:50:01,150 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 11:50:01,157 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 11:51:06,960 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 11:51:06,967 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 12:00:35,101 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 12:00:35,111 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 12:03:34,762 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 12:03:34,770 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 12:06:47,536 INFO [RESULT] fallback (004)-hasilfoto.jpg for session s1759810275093
+2025-10-07 12:18:33,385 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 12:18:33,394 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 12:18:50,048 INFO [RESULT] fallback (004)-hasilfoto.jpg for session s1759810275093
+2025-10-07 12:19:05,587 INFO [SESSION] start-session sid=s1759814345587 overlay=A name='Samuel Ilham' cutoff=1759814345.588
+2025-10-07 12:19:05,812 INFO [FOCUS] dslrBooth activated
+2025-10-07 12:19:05,832 INFO [RESULT] fallback (004)-hasilfoto.jpg for session s1759814345587
+2025-10-07 12:19:11,780 INFO HOOK event=session_start
+2025-10-07 12:19:21,938 INFO [WATCH] processed 20251007_121920_855.jpg -> (005)-hasilfoto.jpg
+2025-10-07 12:19:21,938 INFO [WATCH] MAPPED result to session s1759814345587 → C:\Users\flip3\Documents\Repository\Realtime Photo\backend\asset\hasil\foto-plus-overlay\(005)-hasilfoto.jpg
+2025-10-07 12:19:23,649 INFO HOOK event=session_end
+2025-10-07 12:19:24,137 INFO [FOCUS] web app activated
+2025-10-07 12:19:57,893 INFO [SESSION] start-session sid=s1759814397893 overlay=B name='SOLO' cutoff=1759814397.894
+2025-10-07 12:19:58,101 INFO [FOCUS] dslrBooth activated
+2025-10-07 12:19:58,119 INFO [RESULT] fallback (005)-hasilfoto.jpg for session s1759814397893
+2025-10-07 12:20:02,406 INFO HOOK event=session_start
+2025-10-07 12:20:12,293 INFO [WATCH] processed 20251007_122011_273.jpg -> (006)-hasilfoto.jpg
+2025-10-07 12:20:12,293 INFO [WATCH] MAPPED result to session s1759814397893 → C:\Users\flip3\Documents\Repository\Realtime Photo\backend\asset\hasil\foto-plus-overlay\(006)-hasilfoto.jpg
+2025-10-07 12:20:13,574 INFO HOOK event=session_end
+2025-10-07 12:20:14,059 INFO [FOCUS] web app activated
+2025-10-07 12:21:09,041 INFO [RESULT] s1759814397893 -> http://127.0.0.1:8000/files/(006)-hasilfoto.jpg
+2025-10-07 12:21:13,830 INFO [RESULT] s1759814397893 -> http://127.0.0.1:8000/files/(006)-hasilfoto.jpg
+2025-10-07 12:21:15,417 INFO [RESULT] s1759814397893 -> http://127.0.0.1:8000/files/(006)-hasilfoto.jpg
+2025-10-07 12:21:18,837 INFO [RESULT] s1759814397893 -> http://127.0.0.1:8000/files/(006)-hasilfoto.jpg
+2025-10-07 12:21:30,744 INFO [SESSION] start-session sid=s1759814490744 overlay=A name='Joko Sumbing' cutoff=1759814490.745
+2025-10-07 12:21:30,945 INFO [FOCUS] dslrBooth activated
+2025-10-07 12:21:30,962 INFO [RESULT] fallback (006)-hasilfoto.jpg for session s1759814490744
+2025-10-07 12:21:33,482 INFO HOOK event=session_start
+2025-10-07 12:21:43,003 INFO [WATCH] processed 20251007_122142_309.jpg -> (007)-hasilfoto.jpg
+2025-10-07 12:21:43,003 INFO [WATCH] MAPPED result to session s1759814490744 → C:\Users\flip3\Documents\Repository\Realtime Photo\backend\asset\hasil\foto-plus-overlay\(007)-hasilfoto.jpg
+2025-10-07 12:21:44,839 INFO HOOK event=session_end
+2025-10-07 12:21:45,323 INFO [FOCUS] web app activated
+2025-10-07 12:21:55,220 INFO [RESULT] s1759814490744 -> http://127.0.0.1:8000/files/(007)-hasilfoto.jpg
+2025-10-07 12:22:59,069 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 12:22:59,077 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 12:23:08,138 INFO [SESSION] start-session sid=s1759814588138 overlay=A name='Solo' cutoff=1759814588.138
+2025-10-07 12:23:08,263 INFO [FOCUS] dslrBooth activated
+2025-10-07 12:23:11,322 INFO HOOK event=session_start
+2025-10-07 12:23:21,004 INFO [WATCH] processed 20251007_122320_223.jpg -> (008)-hasilfoto.jpg
+2025-10-07 12:23:21,004 INFO [WATCH] MAPPED result to session s1759814588138 → C:\Users\flip3\Documents\Repository\Realtime Photo\backend\asset\hasil\foto-plus-overlay\(008)-hasilfoto.jpg
+2025-10-07 12:23:22,649 INFO HOOK event=session_end
+2025-10-07 12:23:23,143 INFO [FOCUS] web app activated
+2025-10-07 12:23:38,111 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 12:23:38,118 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 12:23:44,402 INFO [RESULT] fallback (008)-hasilfoto.jpg for session s1759814588138
+2025-10-07 12:24:27,328 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 12:24:27,334 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 12:31:36,846 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 12:31:36,852 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 12:32:43,518 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 12:32:43,526 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 12:35:07,095 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 12:35:07,102 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 12:35:46,218 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 12:35:46,225 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 12:37:16,271 INFO [SESSION] start-session sid=s1759815436271 overlay=A name='sas1' cutoff=1759815436.271
+2025-10-07 12:37:16,483 INFO [FOCUS] dslrBooth activated
+2025-10-07 12:37:19,213 INFO HOOK event=session_start
+2025-10-07 12:37:29,265 INFO [WATCH] processed 20251007_123728_267.jpg -> (009)-hasilfoto.jpg
+2025-10-07 12:37:29,265 INFO [WATCH] MAPPED result to session s1759815436271 → C:\Users\flip3\Documents\Repository\Realtime Photo\backend\asset\hasil\foto-plus-overlay\(009)-hasilfoto.jpg
+2025-10-07 12:37:30,161 INFO HOOK event=session_end
+2025-10-07 12:37:30,651 INFO [FOCUS] web app activated
+2025-10-07 12:38:28,406 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 12:38:28,412 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 12:38:37,849 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 12:38:37,857 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 12:38:48,056 INFO [RESULT] fallback (009)-hasilfoto.jpg for session None
+2025-10-07 12:39:02,640 INFO [SESSION] start-session sid=s1759815542640 overlay=A name='SAROJA' cutoff=1759815542.640
+2025-10-07 12:39:02,858 INFO [FOCUS] dslrBooth activated
+2025-10-07 12:39:02,887 INFO [RESULT] fallback (009)-hasilfoto.jpg for session None
+2025-10-07 12:39:05,919 INFO HOOK event=session_start
+2025-10-07 12:39:15,408 INFO [WATCH] processed 20251007_123914_861.jpg -> (010)-hasilfoto.jpg
+2025-10-07 12:39:15,409 INFO [WATCH] MAPPED result to session s1759815542640 → C:\Users\flip3\Documents\Repository\Realtime Photo\backend\asset\hasil\foto-plus-overlay\(010)-hasilfoto.jpg
+2025-10-07 12:39:17,262 INFO HOOK event=session_end
+2025-10-07 12:39:17,747 INFO [FOCUS] web app activated
+2025-10-07 12:39:21,881 INFO [RESULT] s1759815542640 -> http://127.0.0.1:8000/files/(010)-hasilfoto.jpg
+2025-10-07 12:48:22,565 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 12:48:22,576 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 12:49:34,247 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 12:49:34,254 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 12:49:45,867 INFO [RESULT] fallback (010)-hasilfoto.jpg for session None
+2025-10-07 12:50:11,606 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 12:50:11,613 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 12:50:26,679 INFO [SESSION] start-session sid=s1759816226679 overlay=A name='ROJA' cutoff=1759816226.679
+2025-10-07 12:50:26,920 INFO [FOCUS] dslrBooth activated
+2025-10-07 12:50:29,549 INFO HOOK event=session_start
+2025-10-07 12:50:38,950 INFO [WATCH] processed 20251007_125038_488.jpg -> (011)-hasilfoto.jpg
+2025-10-07 12:50:38,950 INFO [WATCH] MAPPED result to session s1759816226679 → C:\Users\flip3\Documents\Repository\Realtime Photo\backend\asset\hasil\foto-plus-overlay\(011)-hasilfoto.jpg
+2025-10-07 12:50:39,124 INFO [RESULT] s1759816226679 -> http://127.0.0.1:8000/files/(011)-hasilfoto.jpg
+2025-10-07 12:50:45,719 INFO HOOK event=session_end
+2025-10-07 12:50:46,208 INFO [FOCUS] web app activated
+2025-10-07 12:51:28,255 INFO [SESSION] start-session sid=s1759816288255 overlay=B name='Paijo' cutoff=1759816288.255
+2025-10-07 12:51:28,466 INFO [FOCUS] dslrBooth activated
+2025-10-07 12:51:32,689 INFO HOOK event=session_start
+2025-10-07 12:51:42,616 INFO [WATCH] processed 20251007_125141_593.jpg -> (012)-hasilfoto.jpg
+2025-10-07 12:51:42,616 INFO [WATCH] MAPPED result to session s1759816288255 → C:\Users\flip3\Documents\Repository\Realtime Photo\backend\asset\hasil\foto-plus-overlay\(012)-hasilfoto.jpg
+2025-10-07 12:51:43,108 INFO [RESULT] s1759816288255 -> http://127.0.0.1:8000/files/(012)-hasilfoto.jpg
+2025-10-07 12:51:47,331 INFO HOOK event=session_end
+2025-10-07 12:51:47,844 INFO [FOCUS] web app activated
+2025-10-07 12:59:30,894 INFO [CONFIG] using C:\Users\flip3\Documents\Repository\Realtime Photo\backend\app.config.json
+2025-10-07 12:59:30,905 INFO [WATCH] started on C:\dslrBooth\Test grey\Prints
+2025-10-07 12:59:48,681 INFO [RESULT] fallback (012)-hasilfoto.jpg for session None
+2025-10-07 13:06:52,974 INFO [RESULT] fallback (012)-hasilfoto.jpg for session None

@@ -1,3 +1,4 @@
+﻿import os
 import sys
 import time, threading, logging, subprocess, re
 from pathlib import Path
@@ -8,7 +9,7 @@ PARENT_DIR = CURRENT_DIR.parent
 if str(PARENT_DIR) not in sys.path:
     sys.path.insert(0, str(PARENT_DIR))
 
-from fastapi import FastAPI, APIRouter, Request, Response   # <-- Response ditambahkan
+from fastapi import FastAPI, APIRouter, Request, Response, Query, HTTPException   # <-- Response ditambahkan
 from fastapi.middleware.cors import CORSMiddleware  
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -97,6 +98,20 @@ COUNTER_PATH = RESULT_DIR / ".counter"
 COUNTER_LOCK = threading.Lock()
 
 WEBHOOK_TOKEN = (CFG.get("security", {}) or {}).get("webhook_token", "").strip()
+try:
+    DEV_FALLBACK_ENABLED = bool(int(os.environ.get('RESULT_FALLBACK_ENABLED', '0')))
+except Exception:
+    DEV_FALLBACK_ENABLED = False
+
+def latest_result_file():
+    try:
+        candidates = list(RESULT_DIR.glob('*.jp*g'))
+        if not candidates:
+            return None
+        return max(candidates, key=lambda p: p.stat().st_mtime)
+    except Exception as exc:
+        logging.warning('[RESULT] latest lookup failed: %s', exc)
+        return None
 
 def current_text_config():
     cfg = CONFIG.get()
@@ -333,7 +348,7 @@ def map_result_to_active_session(file_path: Path):
         STATE["last_unmapped_ts"] = time.time()
         return
     RESULT_MAP[sid] = {"path": str(file_path), "ts": time.time()}
-    logging.info("[WATCH] MAPPED result to session %s → %s", sid, file_path)
+    logging.info("[WATCH] MAPPED result to session %s â†’ %s", sid, file_path)
     STATE.pop("last_unmapped_file", None)
     STATE.pop("last_unmapped_ts", None)
     # jejak
@@ -470,7 +485,7 @@ def start_session(payload: StartSession):
     pending = STATE.pop("last_unmapped_file", None)
     if pending and Path(pending).exists():
         RESULT_MAP[sid] = {"path": pending, "ts": time.time()}
-        logging.info("[SESSION] Attached pending file to new session %s → %s", sid, pending)
+        logging.info("[SESSION] Attached pending file to new session %s â†’ %s", sid, pending)
 
     try_focus_to_booth()
     return {"ok": True, "sessionId": sid}
@@ -501,50 +516,88 @@ def admin_update_text_config(payload: TextConfigPayload):
 
 
 @router.get("/result")
-def get_result(sessionId: str, request: Request, response: Response):
+def get_result(
+    request: Request,
+    response: Response,
+    sessionId: Optional[str] = Query(None),
+    fallback: int = Query(0, ge=0, le=1),
+):
     """
-    Mengembalikan URL ABSOLUT ke file hasil; jika belum ada kembalikan 202 + ready:false.
+    Mengembalikan URL ABSOLUT ke file hasil; fallback opsional siap membantu FE saat development.
     """
-    # Jika FE ngirim sessionId lawas yang tidak pernah dipetakan
+    allow_fallback = DEV_FALLBACK_ENABLED or bool(fallback)
+
+    if not allow_fallback and not sessionId:
+        response.headers["Cache-Control"] = "no-store"
+        raise HTTPException(status_code=422, detail="sessionId query parameter diperlukan dalam mode normal")
+
+    def _fallback_payload():
+        if not allow_fallback:
+            return None
+        fallback_path = latest_result_file()
+        if not fallback_path or not fallback_path.exists():
+            return None
+        try:
+            public_abs_url = str(request.url_for("files", path=fallback_path.name))
+        except Exception:
+            public_abs_url = f"http://127.0.0.1:8000/files/{fallback_path.name}"
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Result-Source"] = "fallback"
+        logging.info("[RESULT] fallback %s for session %s", fallback_path.name, sessionId)
+        return {
+            "ok": True,
+            "ready": True,
+            "image_url": public_abs_url,
+            "url": public_abs_url,
+            "file": public_abs_url,
+            "name": fallback_path.stem,
+            "overlay": None,
+            "sessionId": sessionId,
+        }
+
     cur = STATE.get("active_session_id")
-    if sessionId != cur and sessionId not in RESULT_MAP:
+    if sessionId and sessionId != cur and sessionId not in RESULT_MAP:
+        payload = _fallback_payload()
+        if payload:
+            return payload
         response.headers["Cache-Control"] = "no-store"
         return JSONResponse({"ok": False, "reason": "stale_session"}, status_code=410)
 
-    res = RESULT_MAP.get(sessionId)
+    res = RESULT_MAP.get(sessionId) if sessionId else None
     if not res:
+        payload = _fallback_payload()
+        if payload:
+            return payload
         response.headers["Cache-Control"] = "no-store"
         return JSONResponse({"ok": True, "ready": False, "message": "waiting"}, status_code=202)
 
     fp = Path(res["path"])
     if not fp.exists():
+        payload = _fallback_payload()
+        if payload:
+            return payload
         response.headers["Cache-Control"] = "no-store"
         return JSONResponse({"ok": True, "ready": False, "message": "processing"}, status_code=202)
 
-    # Bangun URL publik absolut ke StaticFiles('files')
     try:
         public_abs_url = str(request.url_for("files", path=fp.name))
     except Exception:
         public_abs_url = f"http://127.0.0.1:8000/files/{fp.name}"
 
     logging.info("[RESULT] %s -> %s", sessionId, public_abs_url)
-
-    # Hindari cache agar polling FE selalu segar
     response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Result-Source"] = "session"
 
     return {
         "ok": True,
         "ready": True,
-        "image_url": public_abs_url,   # field utama
-        "url": public_abs_url,         # alias populer
-        "file": public_abs_url,        # alias tambahan
+        "image_url": public_abs_url,
+        "url": public_abs_url,
+        "file": public_abs_url,
         "name": STATE.get("ui_name"),
         "overlay": STATE.get("ui_choice"),
         "sessionId": sessionId,
     }
-
-
-
 @router.get("/hook")
 async def hook(request: Request):
     """
@@ -575,7 +628,7 @@ async def hook(request: Request):
             lp = STATE.get("last_processed_path")
             if lp and Path(lp).exists():
                 RESULT_MAP[sid] = {"path": lp, "ts": time.time()}
-                logging.info("[HOOK] Mapped last_processed_path to session %s → %s", sid, lp)
+                logging.info("[HOOK] Mapped last_processed_path to session %s â†’ %s", sid, lp)
 
         # pindah fokus balik ke web (setelah dslrBooth Done)
         time.sleep(0.4)
@@ -618,3 +671,7 @@ app.mount("/files", StaticFiles(directory=str(RESULT_DIR)), name="files")
 @app.get("/health")
 def health():
     return {"ok": True}
+
+
+
+

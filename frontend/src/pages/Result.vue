@@ -4,31 +4,79 @@ import { onMounted, ref } from 'vue'
 const imgUrl = ref(null)
 const fileId = ref(null)
 const statusMsg = ref('Memuat hasil...')
-const sid = sessionStorage.getItem('sessionId')
+const sessionId = ref(sessionStorage.getItem('sessionId'))
+const enableFallback = import.meta.env.VITE_RESULT_FALLBACK === '1'
 
-async function loadOnce(){
-  if(!sid){ statusMsg.value = 'Session tidak ditemukan.'; return }
-  const r = await fetch(`/result?sessionId=${encodeURIComponent(sid)}`)
-  if(r.status !== 200){
-    for(let i=0;i<10;i++){
-      await new Promise(r=>setTimeout(r,600))
-      const rr = await fetch(`/result?sessionId=${encodeURIComponent(sid)}`)
-      if(rr.status===200){ const d = await rr.json(); apply(d); return }
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms))
+
+async function loadOnce() {
+  if (enableFallback) {
+    if (sessionId.value) {
+      const result = await fetchResult(`/api/result?sessionId=${encodeURIComponent(sessionId.value)}`)
+      if (result === 'ready') return
     }
-    statusMsg.value = 'Hasil belum siap.'; return
+    const fallbackResult = await fetchResult('/api/result?fallback=1', 'fallback')
+    if (fallbackResult !== 'ready') statusMsg.value = 'Hasil belum tersedia.'
+    return
   }
-  const d = await r.json()
-  apply(d)
+
+  if (!sessionId.value) {
+    statusMsg.value = 'Session tidak ditemukan.'
+    return
+  }
+  statusMsg.value = 'Menunggu hasil dari booth...'
+  while (true) {
+    const result = await fetchResult(`/api/result?sessionId=${encodeURIComponent(sessionId.value)}`, 'session')
+    if (result === 'ready' || result === 'expired' || result === 'error') return
+    await delay(800)
+  }
 }
-function apply(d){
-  if(!d.ready){ statusMsg.value='Hasil belum siap.'; return }
+
+async function fetchResult(url, forcedSource) {
+  try {
+    const res = await fetch(url)
+    if (res.status === 410) {
+      statusMsg.value = 'Session kedaluwarsa.'
+      return 'expired'
+    }
+    if (res.status !== 200) {
+      return 'pending'
+    }
+    const data = await res.json()
+    if (!data.ready) {
+      return 'pending'
+    }
+    const source = forcedSource ?? res.headers.get('X-Result-Source') ?? undefined
+    apply(data, source)
+    return 'ready'
+  } catch (err) {
+    console.error(err)
+    statusMsg.value = 'Gagal memuat hasil.'
+    return 'error'
+  }
+}
+
+function apply(d, source) {
   const url = d.image_url || d.imgUrl || d.url || d.file
-  if(!url){ statusMsg.value='URL hasil tidak ditemukan.'; return }
+  if (!url) {
+    statusMsg.value = 'URL hasil tidak ditemukan.'
+    return
+  }
   const sep = url.includes('?') ? '&' : '?'
   imgUrl.value = `${url}${sep}v=${Date.now()}`
-  fileId.value = d.fileId ?? d.sessionId ?? null
-  statusMsg.value = fileId.value ? `File ${fileId.value} siap.` : 'Hasil siap.'
+  const id = d.fileId ?? d.sessionId ?? d.name ?? null
+  if (id) fileId.value = id
+  if (d.sessionId && !sessionId.value) {
+    sessionId.value = d.sessionId
+    sessionStorage.setItem('sessionId', d.sessionId)
+  }
+  if (source === 'fallback') {
+    statusMsg.value = 'Menampilkan contoh hasil untuk desain.'
+  } else {
+    statusMsg.value = fileId.value ? `File ${fileId.value} siap.` : 'Hasil siap.'
+  }
 }
+
 onMounted(loadOnce)
 </script>
 
@@ -48,4 +96,3 @@ onMounted(loadOnce)
     </main>
   </div>
 </template>
-

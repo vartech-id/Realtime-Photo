@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -19,7 +19,7 @@ async function submitForm(e){
     overlay: overlayChoice.value,
     vaccinated: isVaccinated,
   }
-  const res = await fetch('/start-session', {
+  const res = await fetch('/api/start-session', {
     method:'POST', headers:{'Content-Type':'application/json'},
     body: JSON.stringify(payload),
   })
@@ -71,3 +71,5 @@ async function submitForm(e){
     </main>
   </div>
 </template>
+
+

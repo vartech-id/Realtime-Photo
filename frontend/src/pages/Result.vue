@@ -150,18 +150,20 @@ onMounted(loadOnce)
 
 <template>
     <div class="min-h-screen bg-neutral-900 text-white grid place-items-center" style="background-image: url('/images/bg-home.png')">
-        <main class="w-full max-w-[540px]">
-            <h1 class="text-xl font-bold mb-4">Hasil Foto</h1>
+        <main class="w-full max-w-[540px] mt-40">
+            <!-- <h1 class="text-xl font-bold mb-4">Hasil Foto</h1> -->
             <div class="relative w-[540px] h-[960px] bg-black overflow-hidden mb-4">
                 <img v-if="imgUrl" :src="imgUrl" class="absolute inset-0 w-full h-full object-cover" alt="hasil" />
                 <div v-else class="absolute inset-0 grid place-items-center text-neutral-400">{{ statusMsg }}</div>
             </div>
-            <div class="flex gap-3 items-start">
-                <button 
-                    class="px-6 py-3 bg-cover bg-center bg-no-repeat text-white font-bold rounded-md shadow-lg hover:scale-105 transition-transform duration-200" 
+            <div class="flex gap-3 items-start mt-14">
+        <button
+                  v-if="driveReady"
+                  class="px-6 py-3 bg-cover bg-center bg-no-repeat text-white font-bold rounded-md shadow-lg hover:scale-105 transition-transform duration-200" 
                     style="background-image: url('/images/texture.png')"
-                    @click="alert('QR coming soon')">
-                    QR
+                  @click="showQr = !showQr"
+                >
+                  {{ showQr ? 'Tutup QR' : 'QR' }}
                 </button>
                 <router-link 
                     to="/" 
@@ -181,9 +183,26 @@ onMounted(loadOnce)
             >
                 Buka di Google Drive
             </a> -->
-            <div v-if="driveReady && showQr && qrUrl" class="mt-4 flex justify-center">
-                <img :src="qrUrl" class="w-48 h-48 border-4 border-white/20 rounded-xl bg-white" alt="QR Google Drive" />
-            </div>
+    <div 
+        v-if="driveReady && showQr && qrUrl" 
+        class="fixed inset-0 bg-black bg-opacity-80 grid place-items-center z-50 p-4" 
+        @click.self="showQr = false"
+      >
+          <div class="bg-neutral-800 p-6 rounded-xl shadow-2xl flex flex-col items-center">
+              <h2 class="text-xl font-bold mb-4">Pindai QR Code</h2>
+              <img 
+                  :src="qrUrl" 
+                  class="w-64 h-64 border-4 border-neutral-600 rounded-lg bg-white p-2" 
+                  alt="QR Google Drive" 
+              />
+              <button 
+                  @click="showQr = false" 
+                  class="mt-6 px-6 py-2 bg-white text-black font-bold rounded-md"
+              >
+                  Tutup
+              </button>
+          </div>
+      </div>
         </main>
     </div>
 </template>

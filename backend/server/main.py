@@ -664,6 +664,76 @@ def debug_state():
         "prints_dir": str(PRINTS_DIR),
     }
 
+@router.get("/photos")
+def get_realtime_photos():
+    """
+    Get list of recent photos for realtime display from asset/hasil/foto-plus-overlay
+    """
+    try:
+        # Use the same RESULT_DIR that's already configured in the app
+        photo_dir = RESULT_DIR  # This points to backend/asset/hasil/foto-plus-overlay
+        
+        if not photo_dir.exists():
+            logging.warning(f"Photo directory does not exist: {photo_dir}")
+            return {"ok": True, "photos": [], "total": 0}
+        
+        photo_files = list(photo_dir.glob('*.jp*g'))
+        
+        # Sort by modification time (newest first)
+        photo_files.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+        
+        # Limit to last 30 photos for realtime display
+        photo_files = photo_files[:30]
+        
+        photos = []
+        for photo_file in photo_files:
+            try:
+                stat_info = photo_file.stat()
+                
+                # Try to get name from session data or extract from filename
+                photo_name = "Anonymous"
+                
+                # First try to get from RESULT_MAP
+                for session_id, result_data in RESULT_MAP.items():
+                    if result_data.get("path") == str(photo_file):
+                        photo_name = STATE.get("ui_name", f"Guest {session_id[-4:]}")
+                        break
+                
+                # If not found in RESULT_MAP, try to extract from filename pattern
+                if photo_name == "Anonymous":
+                    # Extract number from filename like (001)-hasilfoto.jpg
+                    import re
+                    match = re.search(r'\((\d+)\)', photo_file.name)
+                    if match:
+                        photo_name = f"Photo #{match.group(1)}"
+                    else:
+                        photo_name = f"Photo {len(photos) + 1}"
+                
+                photos.append({
+                    "id": photo_file.name,
+                    "name": photo_name,
+                    "url": f"/files/{photo_file.name}",
+                    "timestamp": int(stat_info.st_mtime * 1000),
+                    "size": stat_info.st_size,
+                    "filename": photo_file.name
+                })
+            except Exception as e:
+                logging.warning(f"Error processing photo {photo_file}: {e}")
+                continue
+        
+        logging.info(f"[PHOTOS] Found {len(photos)} photos in {photo_dir}")
+        
+        return {
+            "ok": True,
+            "photos": photos,
+            "total": len(photos),
+            "directory": str(photo_dir)
+        }
+        
+    except Exception as e:
+        logging.error(f"Error getting photos: {e}")
+        return {"ok": False, "error": str(e), "photos": []}
+
 # =============== Mount result files & Health =============
 app.include_router(router)
 app.mount("/files", StaticFiles(directory=str(RESULT_DIR)), name="files")

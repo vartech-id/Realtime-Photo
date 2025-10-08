@@ -18,7 +18,7 @@
                     @touchstart="startDrag($event, index)">
                 
                     <!-- Photo without frame -->
-                    <img :src="`http://localhost:8000${photo.url}`" 
+                    <img :src="photo.url" 
                             :alt="`Photo ${photo.name}`"
                             :class="[
                                 getPhotoImageClass(),
@@ -67,6 +67,20 @@ let pollInterval = null
 
 let lastPhotoCount = 0
 
+const backendOrigin = (() => {
+    const configured = import.meta.env.VITE_BACKEND_BASE_URL?.trim()
+    if (configured) {
+        try {
+            return new URL(configured).origin
+        } catch (err) {
+            console.warn('VITE_BACKEND_BASE_URL invalid, fallback to inferred origin', err)
+        }
+    }
+    const port = import.meta.env.VITE_BACKEND_PORT || '8000'
+    const { protocol, hostname } = window.location
+    return `${protocol}//${hostname}:${port}`
+})()
+
 // Drag and drop state
 const dragging = ref({
     index: -1,
@@ -81,11 +95,25 @@ const photoPositions = ref({})
 const newPhotoIds = ref(new Set())
 const animatingPhotoIds = ref(new Set())
 
+function resolveBackendUrl(rawUrl) {
+    if (!rawUrl) return null
+    try {
+        const parsed = new URL(rawUrl, backendOrigin)
+        if (import.meta.env.DEV) {
+            return `${parsed.pathname}${parsed.search}${parsed.hash}`
+        }
+        return parsed.href
+    } catch (err) {
+        console.warn('Gagal menormalkan URL foto, memakai nilai asli', err)
+        return rawUrl
+    }
+}
+
 // Fetch photos from backend
 async function fetchPhotos() {
     try {
         console.log('Fetching photos from backend...')
-        const response = await fetch('http://localhost:8000/photos')
+        const response = await fetch('/photos')
         console.log('Response status:', response.status)
         
         if (response.ok) {
@@ -93,7 +121,10 @@ async function fetchPhotos() {
             console.log('API Response:', data)
             
             if (data.ok && data.photos) {
-                const newPhotos = data.photos
+                const newPhotos = data.photos.map(photo => ({
+                    ...photo,
+                    url: resolveBackendUrl(photo.url)
+                }))
                 
                 // Debug: Check photo structure
                 if (newPhotos.length > 0) {

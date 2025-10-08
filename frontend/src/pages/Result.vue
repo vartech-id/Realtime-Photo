@@ -10,6 +10,19 @@ const enableFallback = import.meta.env.VITE_RESULT_FALLBACK === '1'
 const drive = ref(null)
 const showQr = ref(false)
 const qrUrl = ref(null)
+const backendOrigin = (() => {
+  const configured = import.meta.env.VITE_BACKEND_BASE_URL?.trim()
+  if (configured) {
+    try {
+      return new URL(configured).origin
+    } catch {
+      console.warn('VITE_BACKEND_BASE_URL invalid, falling back to inferred origin')
+    }
+  }
+  const port = import.meta.env.VITE_BACKEND_PORT || '8000'
+  const { protocol, hostname } = window.location
+  return `${protocol}//${hostname}:${port}`
+})()
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms))
 const driveReady = computed(() => drive.value?.status === 'ready')
@@ -102,8 +115,26 @@ async function fetchResult(url, forcedSource, options = {}) {
   }
 }
 
+function normalizeResultUrl(rawUrl) {
+  if (!rawUrl) return null
+  try {
+    const parsed = new URL(rawUrl, backendOrigin)
+    if (import.meta.env.DEV) {
+      return `${parsed.pathname}${parsed.search}${parsed.hash}`
+    }
+    const isLoopback = ['127.0.0.1', 'localhost'].includes(parsed.hostname)
+    if (isLoopback) {
+      return new URL(`${parsed.pathname}${parsed.search}${parsed.hash}`, backendOrigin).href
+    }
+    return parsed.href
+  } catch (err) {
+    console.warn('Gagal menormalkan URL hasil, memakai nilai asli', err)
+    return rawUrl
+  }
+}
+
 function apply(d, source, options = {}) {
-  const url = d.image_url || d.imgUrl || d.url || d.file
+  const url = normalizeResultUrl(d.image_url || d.imgUrl || d.url || d.file)
   if (!url) {
     statusMsg.value = 'URL hasil tidak ditemukan.'
     return
@@ -138,7 +169,10 @@ function apply(d, source, options = {}) {
   drive.value = Object.keys(normalizedDrive).length ? normalizedDrive : null
 
   if (d.driveReady && d.driveFileId) {
-    const baseQr = d.driveQrUrl || `/api/drive/qr/${encodeURIComponent(d.driveFileId)}`
+    const baseQrRaw = d.driveQrUrl
+      ? normalizeResultUrl(d.driveQrUrl)
+      : `/api/drive/qr/${encodeURIComponent(d.driveFileId)}`
+    const baseQr = baseQrRaw || `/api/drive/qr/${encodeURIComponent(d.driveFileId)}`
     qrUrl.value = `${baseQr}${baseQr.includes('?') ? '&' : '?'}v=${Date.now()}`
   } else {
     qrUrl.value = null

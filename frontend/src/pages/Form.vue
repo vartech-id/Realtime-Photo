@@ -19,26 +19,40 @@ async function submitForm(e){
         overlay: overlayChoice.value,
         vaccinated: isVaccinated,
     }
-    const res = await fetch('/api/start-session', {
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify(payload),
-    })
-    if(!res.ok){ alert('Gagal start-session'); return }
-    const data = await res.json()
-    sessionStorage.setItem('sessionId', data.sessionId)
-
-    // waiting overlay + polling
     waiting.value = true
-    statusMsg.value = 'Silakan foto di dslrBooth dan tekan Done...'
-    const sid = data.sessionId
-
-    ;(async function poll(){
-        while(true){
-            const r = await fetch(`/result?sessionId=${encodeURIComponent(sid)}`)
-         if(r.status === 200){ router.push('/result'); return }
-            await new Promise(r=>setTimeout(r, 1000))
+    statusMsg.value = 'Mengirim data peserta...'
+    try {
+        const res = await fetch('/api/start-session', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify(payload),
+        })
+        if(!res.ok){
+            let message = 'Gagal start-session'
+            try{
+                const detail = await res.json()
+                if(detail?.detail){ message = detail.detail }
+            }catch{}
+            throw new Error(message)
         }
-    })()
+        const data = await res.json()
+        sessionStorage.setItem('sessionId', data.sessionId)
+
+        // waiting overlay + polling
+        statusMsg.value = 'Silakan foto di dslrBooth dan tekan Done...'
+        const sid = data.sessionId
+
+        ;(async function poll(){
+            while(true){
+                const r = await fetch(`/result?sessionId=${encodeURIComponent(sid)}`)
+                if(r.status === 200){ router.push('/result'); return }
+                await new Promise(r=>setTimeout(r, 1000))
+            }
+        })()
+    } catch (err){
+        waiting.value = false
+        statusMsg.value = ''
+        alert(err instanceof Error ? err.message : 'Gagal start-session')
+    }
 }
 </script>
 
@@ -73,5 +87,4 @@ async function submitForm(e){
         </main>
     </div>
 </template>
-
 

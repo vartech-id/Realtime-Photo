@@ -1,6 +1,7 @@
 ﻿import os
 import sys
 import time, threading, logging, subprocess, re
+from datetime import datetime
 from pathlib import Path
 from typing import Optional, Dict, Any
 
@@ -20,10 +21,12 @@ try:
     from server.services.config_store import locate_config, read_config, write_config
     from server.services.config import CONFIG
     from server.services import drive_uploader_service as drive_uploader
+    from server.services import participants
 except ImportError:  # pragma: no cover - fallback for package-relative execution
     from .services.config_store import locate_config, read_config, write_config
     from .services.config import CONFIG
     from .services import drive_uploader_service as drive_uploader
+    from .services import participants
 # ==================== Paths & Logging ====================
 ROOT = Path(__file__).resolve().parents[1]  # -> backend/
 LOG_DIR = ROOT / "logs"
@@ -423,6 +426,7 @@ watcher_thread: Optional[threading.Thread] = None
 def on_startup():
     RESULT_DIR.mkdir(parents=True, exist_ok=True)
     PRINTS_DIR.mkdir(parents=True, exist_ok=True)
+    participants.init_db()
     drive_uploader.on_startup()
     global watcher_thread
     watcher_thread = threading.Thread(target=watcher_loop, daemon=True)
@@ -439,6 +443,7 @@ def on_shutdown():
 class StartSession(BaseModel):
     name: Optional[str] = None
     overlay: Optional[str] = None
+    vaccinated: Optional[bool] = None
 
 class OverlayTextConfig(BaseModel):
     x: int
@@ -482,6 +487,7 @@ def start_session(payload: StartSession):
     STATE["active_session_id"] = sid
     STATE["ui_choice"] = (payload.overlay or "A").upper()
     STATE["ui_name"] = (payload.name or "").strip()
+    STATE["ui_vaccinated"] = bool(payload.vaccinated) if payload.vaccinated is not None else None
     STATE["last_session_event"] = "user_submitted"
     LAST_SESSION_START_TS = time.time()
 
@@ -489,6 +495,21 @@ def start_session(payload: StartSession):
         "[SESSION] start-session sid=%s overlay=%s name='%s' cutoff=%.3f",
         sid, STATE["ui_choice"], STATE["ui_name"], LAST_SESSION_START_TS
     )
+
+    participant_name = STATE["ui_name"]
+    if not participant_name:
+        raise HTTPException(status_code=422, detail="Nama peserta wajib diisi")
+    if payload.vaccinated is None:
+        raise HTTPException(status_code=422, detail="Status vaksin wajib dipilih")
+
+    vaccinated_flag = bool(payload.vaccinated)
+
+    try:
+        participants.add_participant(participant_name, vaccinated_flag)
+        STATE["ui_vaccinated"] = vaccinated_flag
+    except Exception as exc:
+        logging.exception("[SESSION] gagal menyimpan data peserta")
+        raise HTTPException(status_code=500, detail="Gagal menyimpan data peserta") from exc
 
     pending = STATE.pop("last_unmapped_file", None)
     if pending and Path(pending).exists():
@@ -498,6 +519,26 @@ def start_session(payload: StartSession):
 
     try_focus_to_booth()
     return {"ok": True, "sessionId": sid}
+
+@router.get("/participants/export")
+def export_participants():
+    try:
+        buffer = participants.export_to_excel()
+    except RuntimeError as exc:
+        logging.warning("[PARTICIPANTS] export gagal: %s", exc)
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    filename = f"participants-{timestamp}.xlsx"
+    headers = {
+        "Content-Disposition": f'attachment; filename="{filename}"'
+    }
+    resp = StreamingResponse(
+        buffer,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers=headers,
+    )
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
 
 @router.get("/admin/text-config")
 def admin_get_text_config():
@@ -785,7 +826,3 @@ app.mount("/files", StaticFiles(directory=str(RESULT_DIR)), name="files")
 @app.get("/health")
 def health():
     return {"ok": True}
-
-
-
-

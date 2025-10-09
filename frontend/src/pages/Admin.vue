@@ -241,6 +241,39 @@ async function saveConfig() {
   }
 }
 
+async function exportParticipants() {
+  errorMsg.value = ''
+  successMsg.value = ''
+  try {
+    const res = await fetch('/api/participants/export')
+    if (!res.ok) {
+      let message = 'Gagal mengekspor data peserta'
+      try {
+        const payload = await res.json()
+        if (payload?.detail) {
+          message = payload.detail
+        }
+      } catch {
+        // ignore JSON parsing errors, fallback to default message
+      }
+      throw new Error(message)
+    }
+    const blob = await res.blob()
+    const url = window.URL.createObjectURL(blob)
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `participants-${stamp}.xlsx`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    window.URL.revokeObjectURL(url)
+    successMsg.value = 'Berhasil mengekspor data peserta.'
+  } catch (err) {
+    errorMsg.value = err instanceof Error ? err.message : String(err)
+  }
+}
+
 onMounted(() => {
   loadConfig()
 })
@@ -254,6 +287,9 @@ onMounted(() => {
         <p class="text-sm text-neutral-400">Seret teks di atas overlay untuk mengatur posisi dan ukuran.</p>
       </div>
       <div class="flex items-center gap-3">
+        <button class="px-3 py-2 rounded-md bg-sky-500 text-black font-semibold hover:bg-sky-400 disabled:opacity-60" @click="exportParticipants" :disabled="loading">
+          Export Peserta
+        </button>
         <button class="px-3 py-2 rounded-md bg-neutral-700 hover:bg-neutral-600" @click="loadConfig" :disabled="loading || saving">
           Muat ulang
         </button>

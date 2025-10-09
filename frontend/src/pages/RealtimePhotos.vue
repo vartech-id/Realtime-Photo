@@ -1,11 +1,11 @@
 <template>
-    <div class="min-h-screen bg-cover bg-center bg-no-repeat relative overflow-hidden" style="background-image: url('/images/bg-home.png')">
+    <div class="h-screen bg-cover bg-center bg-no-repeat relative overflow-hidden" style="background-image: url('/images/bg-home.png')">
         <!-- Background overlay -->
         <div class="absolute inset-0 bg-black/30"></div>
         
         <!-- Photos container -->
-        <div class="relative z-10 min-h-screen p-8">
-            <div class="relative w-full h-full min-h-screen">
+        <div class="relative z-10 h-screen p-8">
+            <div class="relative w-full h-full">
                 <!-- Photo stack -->
                 <div v-for="(photo, index) in photos" :key="photo.id" 
                     class="absolute photo-item cursor-move select-none"

@@ -527,7 +527,7 @@ def export_participants():
     except RuntimeError as exc:
         logging.warning("[PARTICIPANTS] export gagal: %s", exc)
         raise HTTPException(status_code=500, detail=str(exc)) from exc
-    timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    timestamp = datetime.now().strftime("%d-%m-%Y-%H:%M:%S")
     filename = f"participants-{timestamp}.xlsx"
     headers = {
         "Content-Disposition": f'attachment; filename="{filename}"'

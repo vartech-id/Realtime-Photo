@@ -260,7 +260,9 @@ async function exportParticipants() {
     }
     const blob = await res.blob()
     const url = window.URL.createObjectURL(blob)
-    const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+    const now = new Date()
+    const pad = v => String(v).padStart(2, '0')
+    const stamp = `${pad(now.getDate())}-${pad(now.getMonth() + 1)}-${now.getFullYear()}-${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`
     const link = document.createElement('a')
     link.href = url
     link.download = `participants-${stamp}.xlsx`

@@ -92,6 +92,42 @@ def _get_workbook():
     return Workbook()
 
 
+MONTH_NAMES_ID = {
+    1: "Januari",
+    2: "Februari",
+    3: "Maret",
+    4: "April",
+    5: "Mei",
+    6: "Juni",
+    7: "Juli",
+    8: "Agustus",
+    9: "September",
+    10: "Oktober",
+    11: "November",
+    12: "Desember",
+}
+
+
+def _format_timestamp(raw: Optional[str]) -> str:
+    if not raw:
+        return ""
+    try:
+        dt = datetime.fromisoformat(raw)
+    except ValueError:
+        return raw
+
+    if dt.tzinfo is not None:
+        try:
+            local_tz = datetime.now().astimezone().tzinfo
+            if local_tz is not None:
+                dt = dt.astimezone(local_tz)
+        except Exception:
+            pass
+
+    month_name = MONTH_NAMES_ID.get(dt.month, dt.strftime("%B"))
+    return f"{dt.day} {month_name} {dt.year} {dt.strftime('%H:%M:%S')}"
+
+
 def export_to_excel() -> BytesIO:
     """Build an Excel workbook containing all participants."""
     workbook = _get_workbook()
@@ -105,7 +141,7 @@ def export_to_excel() -> BytesIO:
                 row["id"],
                 row["name"],
                 "Sudah" if row["vaccinated"] else "Belum",
-                row["created_at"],
+                _format_timestamp(row["created_at"]),
             ]
         )
 

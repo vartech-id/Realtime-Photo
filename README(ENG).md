@@ -1,67 +1,147 @@
-﻿# Realtime Photo – Backend Notes
+﻿# Event Setup Guide
 
-## Normal Daily Run
-- Backend: activate the virtualenv, then run `uvicorn backend.server.main:app --reload` inside `backend/server/`.
-- Frontend: run `npm install` once, then `npm run dev` inside `frontend/`.
-- Launch Chrome kiosk mode if needed:
-  ```
-  "C:\Program Files\Google\Chrome\Application\chrome.exe" --app=http://localhost:5173/ --kiosk --start-fullscreen --disable-infobars
-  ```
+### Before the Event (if not yet done)
 
-## Frontend Redesign Mode (temporary helper)
-Use this while the UI team redesigns `/result` without DSLRBooth capturing fresh sessions.
+1. Enter this URL in DSLRBooth’s *trigger* section:  
+   **http://127.0.0.1:8000/hook**
+2. Download **NirCmd** from [https://nircmd.com/](https://nircmd.com/)
+3. Unzip it and move the file to `C:\Windows\`  
+   (it should look like this: `C:\Windows\nircmd.exe`)
 
-1. **Backend** – start FastAPI with the fallback flag (already defaulted to `1` in code, but you can set it explicitly):
+***
+
+## OPERATOR GUIDE
+
+### 1) Daily Use (Normal Mode)
+
+#### Backend
+1. Go to the `backend/server/` folder.  
+2. Activate your virtual environment (depending on your OS).  
+3. Run FastAPI:
    ```bash
-   RESULT_FALLBACK_ENABLED=1 uvicorn backend.server.main:app --reload
+   uvicorn main:app --host 0.0.0.0 --port 8000
    ```
-2. **Frontend** – `frontend/.env.development` contains `VITE_RESULT_FALLBACK=1`. Start Vite as usual:
+
+#### Frontend
+1. Go to the `frontend/` folder.  
+2. Install dependencies (only once):
+   ```bash
+   npm install
+   ```
+3. Start the development server:
    ```bash
    npm run dev
    ```
-3. Visit `http://localhost:5173/result`. If no `sessionId` is stored, the page automatically requests `/api/result?fallback=1` and displays the latest JPEG from `backend/asset/hasil/foto-plus-overlay` for styling.
 
-### Code state during redesign
-Already committed, but here are the important pieces for reference:
+#### Chrome Kiosk Mode (optional)
+To open the webpage in fullscreen kiosk mode, run:
+```bash
+"C:\Program Files\Google\Chrome\Application\chrome.exe" --app=http://localhost:5173/ --kiosk --start-fullscreen --disable-infobars
+```
 
-- **Vite proxy (`frontend/vite.config.js`)**
-  ```js
-  proxy: {
-    '/api': {
-      target: 'http://127.0.0.1:8000',
-      changeOrigin: true,
-      rewrite: path => path.replace(/^\/api/, ''),
-    },
-    '/admin/text-config': { target: 'http://127.0.0.1:8000', changeOrigin: true },
-    '/debug':         { target: 'http://127.0.0.1:8000', changeOrigin: true },
-    '/static':        { target: 'http://127.0.0.1:8000', changeOrigin: true },
-    '/health':        { target: 'http://127.0.0.1:8000', changeOrigin: true },
-  }
+4. Run both DSLRBooth and the web page in fullscreen.
+
+***
+
+## DEVELOPER MODE
+
+### 2) Frontend Redesign Mode (Temporary Helper)
+
+Use this mode when the UI team is redesigning the `/result` page **without using DSLRBooth**.  
+In this mode, `/result` automatically displays the **latest JPEG** from the output folder for testing the design.
+
+#### How to Enable It
+
+**Backend**
+
+Run FastAPI with the fallback flag (it’s enabled by default, but you can force it):
+```bash
+RESULT_FALLBACK_ENABLED=1 uvicorn backend.server.main:app --reload
+```
+
+**Frontend**
+
+Make sure your `frontend/.env.development` file has:
+```env
+VITE_RESULT_FALLBACK=1
+```
+
+Then run as usual:
+```bash
+npm run dev
+```
+
+**Access the Result Page**
+
+- Open `http://localhost:5173/result`.
+- If there’s **no** `sessionId` in the browser’s `sessionStorage`, the frontend will automatically call:
   ```
-- **Form submission (`frontend/src/pages/Form.vue`)** uses `/api/start-session` and polls `/api/result?sessionId=...`.
-- **Result page (`frontend/src/pages/Result.vue`)** requests `/api/result`, and when no session exists it automatically falls back to `/api/result?fallback=1`.
-- **Backend flag (`backend/server/main.py`)**
-  ```python
-  try:
-      DEV_FALLBACK_ENABLED = bool(int(os.environ.get('RESULT_FALLBACK_ENABLED', '1')))
-  except Exception:
-      DEV_FALLBACK_ENABLED = False
+  /api/result?fallback=1
   ```
-- **Result endpoint** still supports real sessions; it only returns the fallback when the flag or `?fallback=1` is present.
+  and display the newest JPEG from:
+  ```
+  backend/asset/hasil/foto-plus-overlay
+  ```
 
-## How to return to the normal DSLR flow
-When frontend work is done, you only need to toggle the environment variables and restart the servers. No code edits are required.
+***
 
-1. **Disable fallback**
-   - Backend: `RESULT_FALLBACK_ENABLED=0 uvicorn backend.server.main:app --reload`
-   - Frontend: remove or set `VITE_RESULT_FALLBACK=0` in `.env.development` (remember to restart Vite).
-2. After restarting, `/result` once again requires a valid `sessionId` provided by the DSLR pipeline; the Vue page will behave exactly like the original flow.
+### 3) Switch Back to Normal DSLR Mode
 
-### Optional (full revert)
-If you prefer to return to the original code structure (not necessary for production, but kept for reference), revert these files to their earlier state:
-- `frontend/vite.config.js` proxy entries for `/start-session` and `/result`
-- `frontend/src/pages/Form.vue` fetch URLs
-- `frontend/src/pages/Result.vue` script without fallback logic
-- `backend/server/main.py` to make `sessionId` a required parameter
+When the frontend redesign is done, simply **disable the fallback mode** and **restart**.
 
-All originals are in git history, so a simple `git checkout <commit>` on those files will restore them.
+1. **Turn off fallback**
+   - Backend:
+     ```bash
+     RESULT_FALLBACK_ENABLED=0 uvicorn backend.server.main:app --reload
+     ```
+   - Frontend:
+     - Remove or set `VITE_RESULT_FALLBACK=0` in `.env.development`
+     - Restart Vite:
+       ```bash
+       npm run dev
+       ```
+
+After restarting, `/result` will again require a valid `sessionId` from DSLRBooth.
+
+#### Optional: Fully revert to the original version
+- Restore the proxy settings in `frontend/vite.config.js`
+- Revert the fetch URLs in `frontend/src/pages/Form.vue`
+- Restore `frontend/src/pages/Result.vue` without fallback logic
+- Make `sessionId` mandatory again in `backend/server/main.py`
+
+(You can easily restore the original versions using Git history.)
+
+***
+
+## 4) Quick Troubleshooting
+
+- **Image doesn’t appear in redesign mode**  
+  Check the following:
+  1. `RESULT_FALLBACK_ENABLED=1` in backend  
+  2. `VITE_RESULT_FALLBACK=1` in frontend `.env.development`  
+  3. Proxy for `/api` is active in `vite.config.js`  
+  4. JPEG file exists in `backend/asset/hasil/foto-plus-overlay`  
+  5. No CORS or proxy errors in the browser console  
+
+- **`/api/result` says “Result not ready”**  
+  Make sure the capture/overlay process is complete and the file is saved correctly.
+
+- **“Session not found”**  
+  Ensure the frontend saves `sessionId` after `/api/start-session` succeeds.
+
+- **Kiosk not fullscreen**  
+  Check that Chrome’s arguments are correct:  
+  `--kiosk`, `--start-fullscreen`, `--disable-infobars`
+
+***
+
+## 5) Notes
+
+- All examples are for local development — adjust commands as needed for your operating system.
+- For production, use an ASGI server with a reverse proxy (Nginx/Caddy), secure environment variables, and proper logging and monitoring.
+
+***
+
+Would you like me to make this guide formatted for a printable operator manual (clean layout and table for steps)?
+
+[1](https://nircmd.com)

@@ -1,8 +1,10 @@
-# Realtime Photo – Catatan Backend (README)
 
-Dokumen ini menjelaskan **cara jalan harian**, **Mode Redesign Frontend (sementara)**, dan **cara kembali ke alur DSLR normal**. Ditulis singkat dan mudah diikuti.
+SETUP sebelum event (*jika belum)
+1. MASUKAN URL http://127.0.0.1:8000/hook di bagian trigger dslrbooth
+2. download nircmd https://nircmd.com/
+3. unzip kemudian pindahkan ke C:\Windows\" (menjadi seperti ini C:\Windows\nircmd.exe")
 
----
+--- OPERATOR ---
 
 ## 1) Jalan Harian (Normal)
 
@@ -11,7 +13,7 @@ Dokumen ini menjelaskan **cara jalan harian**, **Mode Redesign Frontend (sementa
 2. Aktifkan virtualenv (sesuaikan OS Anda).
 3. Jalankan FastAPI:
    ```bash
-   uvicorn backend.server.main:app --reload
+   uvicorn main:app --uvicorn main:app --host 0.0.0.0 --port 8000
    ```
 
 **Frontend**
@@ -26,12 +28,15 @@ Dokumen ini menjelaskan **cara jalan harian**, **Mode Redesign Frontend (sementa
    ```
 
 **Mode Kiosk Chrome (opsional)**
-```bat
+```ctrl + run kemudian masukan ini :
 "C:\Program Files\Google\Chrome\Application\chrome.exe" --app=http://localhost:5173/ --kiosk --start-fullscreen --disable-infobars
 ```
 
 ---
+4. Jalankan dslrbooth dan web page dengan fullscreen
 
+
+DEVELOPER MODE
 ## 2) Mode Redesign Frontend (Helper sementara)
 
 Gunakan saat tim UI mendesain ulang `/result` **tanpa** DSLRBooth (tidak ada sesi baru). Saat mode ini aktif, halaman `/result` akan otomatis menampilkan **JPEG terbaru** dari folder hasil untuk keperluan styling.

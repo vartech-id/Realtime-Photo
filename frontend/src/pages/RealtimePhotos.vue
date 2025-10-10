@@ -1,57 +1,106 @@
 <template>
-    <div class="h-screen bg-cover bg-center bg-no-repeat relative overflow-hidden" style="background-image: url('/images/bg-home.png')">
+    <div class="h-screen bg-cover bg-center bg-no-repeat relative overflow-hidden" style="background-image: url('/images/tv-display.png')">
         <!-- Background overlay -->
-        <div class="absolute inset-0 bg-black/30"></div>
+        <!-- <div class="absolute inset-0 bg-black/0"></div> -->
         
-        <!-- Photos container -->
-        <div class="relative z-10 h-screen p-8">
-            <div class="relative w-full h-full">
-                <!-- Photo stack -->
-                <div v-for="(photo, index) in photos" :key="photo.id" 
-                    class="absolute photo-item cursor-move select-none"
-                    :class="[
-                        getPhotoClass(index),
-                        { 'dragging': dragging.index === index }
-                    ]"
-                    :style="getPhotoStyle(index)"
-                    @mousedown="startDrag($event, index)"
-                    @touchstart="startDrag($event, index)">
+        <!-- Photos container with 3 grid rows -->
+        <div class="relative z-10 h-screen">
+            <!-- Grid container - Start from 25% height to avoid header -->
+            <div class="absolute w-full overflow-hidden" style="top: 19%; height: 80%;">
                 
-                    <!-- Photo without frame -->
+                <!-- Row 1: Left to Right -->
+                <div class="relative h-3/3 overflow-hidden">
+                    <div class="flex items-center h-full" 
+                         :class="{ 'animate-scroll-left-to-right': photos.length > 9, 'justify-center': photos.length <= 9 }">
+                        <div v-for="photo in getRowPhotos(1)" :key="`row1-${photo.id}`" 
+                             class="flex-shrink-0 mx-3 photo-item"
+                             :class="{ 'new-photo-center': isNewPhotoInCenter(photo.id) }">
+                            <img :src="photo.url" 
+                                 :alt="`Photo ${photo.name}`"
+                                 class="w-72 h-86 object-cover rounded-lg shadow-lg transform hover:scale-105 transition-all duration-300"
+                                 :class="{ 'ring-4 ring-yellow-400 ring-opacity-75': isNewPhotoInCenter(photo.id) }"
+                                 @load="onPhotoLoad"
+                                 @error="onPhotoError"
+                                 draggable="false">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Row 2: Right to Left -->
+                <div class="relative h-3/3 overflow-hidden mt-2">
+                    <div class="flex items-center h-full" 
+                         :class="{ 'animate-scroll-right-to-left': photos.length > 9, 'justify-center': photos.length <= 9 }">
+                        <div v-for="photo in getRowPhotos(2)" :key="`row2-${photo.id}`" 
+                             class="flex-shrink-0 mx-3 photo-item"
+                             :class="{ 'new-photo-center': isNewPhotoInCenter(photo.id) }">
+                            <img :src="photo.url" 
+                                 :alt="`Photo ${photo.name}`"
+                                 class="w-72 h-86 object-cover rounded-lg shadow-lg transform hover:scale-105 transition-all duration-300"
+                                 :class="{ 'ring-4 ring-yellow-400 ring-opacity-75': isNewPhotoInCenter(photo.id) }"
+                                 @load="onPhotoLoad"
+                                 @error="onPhotoError"
+                                 draggable="false">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Row 3: Left to Right (Slow) -->
+                <div class="relative h-3/3 overflow-hidden mt-2">
+                    <div class="flex items-center h-full" 
+                         :class="{ 'animate-scroll-left-to-right-slow': photos.length > 9, 'justify-center': photos.length <= 9 }">
+                        <div v-for="photo in getRowPhotos(3)" :key="`row3-${photo.id}`" 
+                             class="flex-shrink-0 mx-3 photo-item"
+                             :class="{ 'new-photo-center': isNewPhotoInCenter(photo.id) }">
+                            <img :src="photo.url" 
+                                 :alt="`Photo ${photo.name}`"
+                                 class="w-72 h-86 object-cover rounded-lg shadow-lg transform hover:scale-105 transition-all duration-300"
+                                 :class="{ 'ring-4 ring-yellow-400 ring-opacity-75': isNewPhotoInCenter(photo.id) }"
+                                 @load="onPhotoLoad"
+                                 @error="onPhotoError"
+                                 draggable="false">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- New photo preview in center (when new photo arrives) -->
+            <div v-for="photo in newPhotosCenter" :key="`center-${photo.id}`"
+                 class="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 z-50 new-photo-preview">
+                
+                <!-- Raining Stars Background -->
+                <div class="absolute inset-0 overflow-hidden pointer-events-none z-0" style="width: 100vw; height: 100vh; left: -35vw; top: -36vh;">
+                    <!-- Multiple stars with different delays and positions -->
+                    <div v-for="i in 20" :key="`star-${i}`" 
+                         class="absolute text-yellow-300 text-4xl animate-star-fall opacity-80"
+                         :style="getStarStyle(i)">⭐</div>
+                    <div v-for="i in 15" :key="`sparkle-${i}`" 
+                         class="absolute text-white text-2xl animate-sparkle-fall opacity-60"
+                         :style="getSparkleStyle(i)">✨</div>
+                </div>
+                
+                <div class="relative z-10">
                     <img :src="photo.url" 
-                            :alt="`Photo ${photo.name}`"
-                            :class="[
-                                getPhotoImageClass(),
-                                'transform transition-all duration-300',
-                                { 
-                                    'z-50 scale-110': dragging.index === index,
-                                    'hover:scale-110 hover:z-40': dragging.index !== index 
-                                }
-                            ]"
-                            @load="onPhotoLoad"
-                            @error="onPhotoError"
-                            draggable="false">
-                </div>
-                
-                <!-- Loading indicator -->
-                <div v-if="loading" class="absolute inset-0 flex items-center justify-center">
-                    <div class="/* bg-white/90 backdrop-blur-sm */ rounded-2xl p-8 text-center">
-                        <div class="w-16 h-16 rounded-full border-4 border-blue-200 border-t-blue-600 animate-spin mx-auto mb-4"></div>
-                        <p class="text-xl font-medium text-white">Loading photos...</p>
+                         :alt="`New Photo ${photo.name}`"
+                         class="w-80 h-120 object-cover rounded-2xl shadow-2xl animate-pulse-scale border-4 border-white/50"
+                         draggable="false">
+                    <div class="absolute bottom-4 left-0 right-0 text-center">
                     </div>
                 </div>
-                
-                <!-- Debug info -->
-                <!-- <div class="absolute top-4 left-4 bg-black/50 text-white p-2 rounded text-sm z-50">
-                Photos: {{ photos.length }} | Size: {{ getPhotoSizeConfig().width }} | Loading: {{ loading }}
-                </div> -->
-                
-                <!-- No photos message -->
-                <div v-if="!loading && photos.length === 0" class="absolute inset-0 flex items-center justify-center">
-                    <div class="/* bg-white/90 backdrop-blur-sm */ rounded-2xl p-8 text-center">
-                        <p class="text-2xl font-medium text-white">No photos yet</p>
-                        <p class="text-lg text-white mt-2">Photos will appear here as they are taken</p>
-                    </div>
+            </div>
+            
+            <!-- Loading indicator -->
+            <div v-if="loading" class="absolute inset-0 flex items-center justify-center">
+                <div class="rounded-2xl p-8 text-center">
+                    <div class="w-16 h-16 rounded-full border-4 border-blue-200 border-t-blue-600 animate-spin mx-auto mb-4"></div>
+                    <p class="text-xl font-medium text-white">Loading photos...</p>
+                </div>
+            </div>
+            
+            <!-- No photos message -->
+            <div v-if="!loading && photos.length === 0" class="absolute inset-0 flex items-center justify-center">
+                <div class="rounded-2xl p-8 text-center">
+                    <p class="text-2xl font-medium text-white">No photos yet</p>
+                    <p class="text-lg text-white mt-2">Photos will appear here as they are taken</p>
                 </div>
             </div>
         </div>
@@ -59,7 +108,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, computed } from 'vue'
 
 const photos = ref([])
 const loading = ref(true)
@@ -81,19 +130,10 @@ const backendOrigin = (() => {
     return `${protocol}//${hostname}:${port}`
 })()
 
-// Drag and drop state
-const dragging = ref({
-    index: -1,
-    offsetX: 0,
-    offsetY: 0,
-    isDragging: false
-})
-
-const photoPositions = ref({})
-
-// New photo animation tracking
+// New photo tracking for center preview and grid distribution
 const newPhotoIds = ref(new Set())
-const animatingPhotoIds = ref(new Set())
+const newPhotosCenter = ref([])
+const centerPhotoTimeout = ref(null)
 
 function resolveBackendUrl(rawUrl) {
     if (!rawUrl) return null
@@ -109,10 +149,13 @@ function resolveBackendUrl(rawUrl) {
     }
 }
 
+
+
 // Fetch photos from backend
 async function fetchPhotos() {
     try {
         console.log('Fetching photos from backend...')
+        
         const response = await fetch('/photos')
         console.log('Response status:', response.status)
         
@@ -126,49 +169,82 @@ async function fetchPhotos() {
                     url: resolveBackendUrl(photo.url)
                 }))
                 
-                // Debug: Check photo structure
-                if (newPhotos.length > 0) {
-                    console.log('Sample photo data:', newPhotos[0])
-                }
-                
                 // Detect truly new photos by comparing IDs
                 const currentPhotoIds = new Set(photos.value.map(p => p.id))
-                const newPhotosList = newPhotos.filter(photo => !currentPhotoIds.has(photo.id))
+                const centerPhotoIds = new Set(newPhotosCenter.value.map(p => p.id))
+                const allKnownIds = new Set([...currentPhotoIds, ...centerPhotoIds])
+                const newPhotosList = newPhotos.filter(photo => !allKnownIds.has(photo.id))
                 
-                // Mark new photos for animation
+                // Handle new photos - show in center first, then move to grid
                 if (newPhotosList.length > 0) {
                     console.log(`New photos detected! ${newPhotosList.length} new photos`)
-                    newPhotosList.forEach(photo => {
-                        newPhotoIds.value.add(photo.id)
-                        animatingPhotoIds.value.add(photo.id)
+                    console.log(`Known photo IDs in grid:`, Array.from(currentPhotoIds))
+                    console.log(`Known photo IDs in center:`, Array.from(centerPhotoIds))
+                    console.log(`New photo IDs:`, newPhotosList.map(p => p.id))
+                    
+                    // Show new photos in center for 30 seconds (don't add to grid yet)
+                    newPhotosCenter.value = [...newPhotosList]
+                    
+                    // Clear previous timeout if exists
+                    if (centerPhotoTimeout.value) {
+                        clearTimeout(centerPhotoTimeout.value)
+                    }
+                    
+                    // After 30 seconds, move to endless scroll grid
+                    centerPhotoTimeout.value = setTimeout(() => {
+                        newPhotosCenter.value = []
                         
-                        // Remove from animation set after animation completes (slow motion)
-                        setTimeout(() => {
-                            animatingPhotoIds.value.delete(photo.id)
-                        }, 2000) // Slower animation - 2 seconds
+                        // NOW add the new photos to the main grid
+                        const updatedPhotos = [...newPhotosList, ...photos.value]
+                        const sortedUpdated = updatedPhotos.sort((a, b) => {
+                            const getTimestamp = (photo) => {
+                                if (!photo.timestamp) return 0
+                                
+                                let time = new Date(photo.timestamp).getTime()
+                                if (isNaN(time)) {
+                                    time = parseInt(photo.timestamp) || 0
+                                }
+                                
+                                return time
+                            }
+                            
+                            const timeA = getTimestamp(a)
+                            const timeB = getTimestamp(b)
+                            
+                            return timeB - timeA
+                        })
                         
-                        // Remove from new photos set after a bit longer
+                        photos.value = sortedUpdated
+                        
+                        // Mark as new photos for highlighting in grid
+                        newPhotosList.forEach(photo => {
+                            newPhotoIds.value.add(photo.id)
+                        })
+                        
+                        // Remove highlight after 2 seconds
                         setTimeout(() => {
-                            newPhotoIds.value.delete(photo.id)
-                        }, 2500)
-                    })
+                            newPhotosList.forEach(photo => {
+                                newPhotoIds.value.delete(photo.id)
+                            })
+                        }, 2000)
+                    }, 30000)
+                    
+                    // Don't add new photos to main grid immediately - wait for center preview to finish
+                    return
                 }
                 
-                // Check if we have new photos
-                if (newPhotos.length > lastPhotoCount) {
-                    lastPhotoCount = newPhotos.length
+                // If there are photos in center preview, don't update main grid until timeout completes
+                if (newPhotosCenter.value.length > 0) {
+                    console.log('Skipping grid update - photos still in center preview')
+                    return
                 }
                 
-                // CRITICAL: Sort photos by timestamp - foto terbaru (newest) di index 0
+                // Sort photos by timestamp - newest first (only for existing photos)
                 const sortedPhotos = newPhotos.sort((a, b) => {
-                    // Parse timestamp dengan berbagai format
                     const getTimestamp = (photo) => {
                         if (!photo.timestamp) return 0
                         
-                        // Try parsing as ISO string first
                         let time = new Date(photo.timestamp).getTime()
-                        
-                        // If invalid, try parsing as number (unix timestamp)
                         if (isNaN(time)) {
                             time = parseInt(photo.timestamp) || 0
                         }
@@ -179,14 +255,12 @@ async function fetchPhotos() {
                     const timeA = getTimestamp(a)
                     const timeB = getTimestamp(b)
                     
-                    // Sort DESCENDING (newest first) - foto terbaru di index 0
                     return timeB - timeA
                 })
                 
                 photos.value = sortedPhotos
                 console.log('Photos updated:', photos.value.length)
                 
-                // Debug: Log first few photos with timestamps untuk verify sorting
                 if (sortedPhotos.length > 0) {
                     console.log('Sorted photos (newest first):')
                     sortedPhotos.slice(0, 3).forEach((photo, i) => {
@@ -195,267 +269,111 @@ async function fetchPhotos() {
                 }
             } else {
                 console.error('API error:', data.error || 'No photos data')
-                if (loading.value) photos.value = []
             }
         } else {
             console.error('HTTP error:', response.status, response.statusText)
-            if (loading.value) photos.value = []
         }
     } catch (error) {
         console.error('Error fetching photos:', error)
-        if (loading.value) photos.value = []
     } finally {
         loading.value = false
     }
 }
 
-// Get photo positioning and animation classes
-function getPhotoClass(index) {
-    const photo = photos.value[index]
-    const classes = ['hover:z-30']
+// Grid photo distribution - static for ≤9 photos, endless scroll for >9 photos
+// Row 1: 0,1,2,9,10,11,18,19,20... (groups of 3 starting from 0+9n)
+// Row 2: 3,4,5,12,13,14,21,22,23... (groups of 3 starting from 3+9n)  
+// Row 3: 6,7,8,15,16,17,24,25,26... (groups of 3 starting from 6+9n)
+function getRowPhotos(rowNumber) {
+    if (photos.value.length === 0) return []
     
-    // Check if this is a new photo that needs entry animation
-    if (photo && animatingPhotoIds.value.has(photo.id)) {
-        classes.push('animate-slide-in-left')
-        return classes.join(' ')
-    }
-    
-    if (photos.value.length === 1) {
-        // No drift animation for single photo
-        return classes.join(' ')
-    }
-    
-    // Add horizontal movement animations for multiple photos - more dramatic left-right movement
-    if (index % 3 === 0) classes.push('animate-drift-left-right')
-    if (index % 3 === 1) classes.push('animate-drift-right-left') 
-    if (index % 3 === 2) classes.push('animate-drift-wide-horizontal')
-    
-    return classes.join(' ')
-}
-
-// Get photo positioning styles with dynamic sizing
-function getPhotoStyle(index) {
-    const photo = photos.value[index]
-    const photoId = photo?.id
-    
-    // If photo has been dragged, use the dragged position
-    if (photoPositions.value[photoId]) {
-        const config = getPhotoSizeConfig()
-        return {
-            left: `${photoPositions.value[photoId].x}px`,
-            top: `${photoPositions.value[photoId].y}px`,
-            zIndex: 1000 - index, // Dragged photos tetap maintain urutan berdasarkan recency
-            transform: `scale(${config.scale})`
-        }
-    }
-    
-    // New photos (being animated) should be positioned randomly but ALWAYS ON TOP
-    if (photo && animatingPhotoIds.value.has(photo.id)) {
-        const config = getPhotoSizeConfig()
-        // Random position for new photo but ensure it's visible
-        const newSeed = photo.id ? photo.id.charCodeAt(0) * 17 : index * 23
-        const newX = 15 + ((newSeed * 19) % 70) // 15% to 85% width
-        const newY = 40 + ((newSeed * 13) % 55) // 40% to 95% height
+    // Filter photos for this row based on new pattern
+    const rowPhotos = photos.value.filter((_, index) => {
+        // Calculate which group of 9 this index belongs to
+        const groupOf9 = Math.floor(index / 9)
+        // Position within the group of 9 (0-8)
+        const positionInGroup = index % 9
         
-        return {
-            left: `calc(${newX}% - 320px)`,
-            top: `calc(${newY}% - 360px)`,
-            zIndex: 1500 - index, // Animating photos: sangat tinggi tapi tetap maintain order
-            transform: `scale(${config.scale})`
-        }
-    }
-  
-    // Otherwise use positioning based on photo count and requirements
-    const config = getPhotoSizeConfig()
-    const count = photos.value.length
+        // Row 1: positions 0,1,2 in each group of 9
+        // Row 2: positions 3,4,5 in each group of 9
+        // Row 3: positions 6,7,8 in each group of 9
+        const rowStartPos = (rowNumber - 1) * 3
+        const rowEndPos = rowStartPos + 2
+        
+        return positionInGroup >= rowStartPos && positionInGroup <= rowEndPos
+    })
     
-    // Calculate dynamic offset for 40rem x 45rem photos
-    const offsetX = 320  // Center offset for 40rem width (640px / 2)  
-    const offsetY = 360  // Center offset for 45rem height (720px / 2)
-  
-    if (index === 0 && count === 1) {
-        // Single photo centered
-        return {
-            left: `calc(50% - ${offsetX}px)`,
-            top: `calc(55% - ${offsetY}px)`,
-            zIndex: 1000 - index, // Single photo juga gunakan sistem yang sama
-            transform: `scale(${config.scale})`
-        }
+    // If we have 9 or fewer photos total, return static grid (no endless scroll)
+    if (photos.value.length <= 9) {
+        return rowPhotos
     }
     
-    // Clockwise distribution system: kiri-kanan atas, tengah, bawah kiri-kanan
-    const seed = index * 47 + count * 11 + (photo.id?.charCodeAt?.(0) || 0)
+    // For >9 photos: Create multiple copies for endless scroll effect
+    const multipliedPhotos = []
+    const copyCount = Math.max(5, Math.ceil(50 / Math.max(rowPhotos.length, 1)))
     
-    // Safe area untuk 1080x1920 - area dalam kotak hitam
-    const minY = 40 // Start dari 35% untuk avoid "United Against Dengue"
-    const maxY = 80 // Max 85% untuk avoid tenggelam ke bawah
-    
-    // Safe horizontal bounds untuk avoid terpotong kiri/kanan
-    const minX = 20 // Start dari 15% untuk avoid foto terpotong kiri
-    const maxX = 90 // Max 85% untuk avoid foto terpotong kanan
-    
-    // Even distribution dalam safe area (kotak hitam) 1080x1920
-    const gridCols = Math.max(3, Math.min(4, Math.ceil(Math.sqrt(count))))
-    const gridRows = Math.max(3, Math.ceil(count / gridCols))
-    
-    // Calculate grid position
-    const col = index % gridCols
-    const row = Math.floor(index / gridCols) % gridRows
-    
-    // Distribute evenly dalam safe area
-    const xRange = maxX - minX // 70% width range (15% to 85%)
-    const yRange = maxY - minY // 55% height range (30% to 85%)
-    
-    // Base grid position
-    let x = minX + (col * xRange / Math.max(gridCols - 1, 1))
-    let y = minY + (row * yRange / Math.max(gridRows - 1, 1))
-    
-    // Add small randomness untuk natural look (tapi tetap dalam bounds)
-    const variation = Math.min(5, 8 - Math.floor(count / 15)) // Smaller variation
-    x = x + ((seed * 7) % variation) - (variation / 2)
-    y = y + ((seed * 11) % variation) - (variation / 2)
-    
-    // Ensure strict bounds dalam safe area
-    x = Math.max(minX, Math.min(maxX, x))
-    y = Math.max(minY, Math.min(maxY, y))    // Natural rotation like photos scattered
-    const rotation = ((seed * 7) % 40) - 20 // -20° to +20°
-    
-    // ROBUST z-index system untuk banyak foto
-    // Base z-index = 1000, semakin rendah index = semakin tinggi z-index
-    const baseZIndex = 1000
-    let zIndex = baseZIndex - index
-    
-    // Buffer untuk foto baru: foto terbaru dapat bonus +50 z-index
-    if (photo && newPhotoIds.value.has(photo.id)) {
-        zIndex += 50 // foto baru lebih prioritas tampil di atas
+    for (let i = 0; i < copyCount; i++) {
+        multipliedPhotos.push(...rowPhotos.map(photo => ({
+            ...photo,
+            id: `${photo.id}-copy-${i}` // Unique ID for each copy
+        })))
     }
     
-    // Pastikan z-index minimal 10 untuk foto paling lama
-    zIndex = Math.max(zIndex, 10)
-    
-    const style = {
-        left: `calc(${x}% - ${offsetX}px)`,
-        top: `calc(${y}% - ${offsetY}px)`,
-        zIndex: zIndex,
-        transform: `rotate(${rotation}deg) scale(${config.scale})`
-    }
-    
-    return style
+    return multipliedPhotos
 }
 
-// Dynamic sizing based on photo count - consistent size for all
-function getPhotoSizeConfig() {
-    // All photos use the same consistent scale regardless of count
+// Check if photo is currently being shown in center
+function isNewPhotoInCenter(photoId) {
+    const originalId = photoId.split('-copy-')[0] // Get original ID without copy suffix
+    return newPhotoIds.value.has(originalId)
+}
+
+// Generate random star positions and animation delays
+function getStarStyle(index) {
+    const left = Math.random() * 100 // Random horizontal position (0-100%)
+    const animationDelay = Math.random() * 2 // Random delay (0-2s)
+    const animationDuration = 3 + Math.random() * 2 // Random duration (3-5s)
+    
     return {
-        width: 'w-64',        // Consistent width
-        height: 'h-80',       // Consistent height
-        padding: 'p-4',       // Consistent padding
-        scale: 1.0,           // No scaling - always same size
-        nameSize: 'text-lg',  // Consistent text size
-        timeSize: 'text-sm'   // Consistent time text
+        left: `${left}%`,
+        animationDelay: `${animationDelay}s`,
+        animationDuration: `${animationDuration}s`
     }
 }
 
-function getPhotoImageClass() {
-    const count = photos.value.length
+// Generate random sparkle positions and animation delays  
+function getSparkleStyle(index) {
+    const left = Math.random() * 100 // Random horizontal position (0-100%)
+    const animationDelay = Math.random() * 3 // Random delay (0-3s) 
+    const animationDuration = 4 + Math.random() * 2 // Random duration (4-6s)
     
-    if (count === 1) {
-        // Single photo - smaller size, not mega huge
-        return 'w-[40rem] h-[45rem] object-contain'  // Smaller for single photo
-    } else {
-        // All other photos use consistent size regardless of count
-        return 'w-[40rem] h-[45rem] object-contain'  // Same consistent size for all
+    return {
+        left: `${left}%`,
+        animationDelay: `${animationDelay}s`,
+        animationDuration: `${animationDuration}s`
     }
 }
+
+
 
 function onPhotoError(event) {
     console.error('Failed to load photo:', event.target.src)
     console.error('Image error event:', event)
-    // Could add placeholder image here
 }
 
 function onPhotoLoad(event) {
     console.log('Photo loaded successfully:', event.target.src)
 }
 
-function formatTime(timestamp) {
-    if (!timestamp) return ''
-    const date = new Date(timestamp)
-    return date.toLocaleString('id-ID', { 
-        day: '2-digit',
-        month: '2-digit', 
-        year: 'numeric',
-        hour: '2-digit', 
-        minute: '2-digit',
-        second: '2-digit'
-    })
-}
 
-// Drag and drop functionality
-function startDrag(event, index) {
-    const rect = event.currentTarget.getBoundingClientRect()
-    const clientX = event.clientX || (event.touches && event.touches[0].clientX)
-    const clientY = event.clientY || (event.touches && event.touches[0].clientY)
-    
-    dragging.value = {
-        index: index,
-        offsetX: clientX - rect.left,
-        offsetY: clientY - rect.top,
-        isDragging: true
-    }
-    
-    // Bring to front when dragging - temporary highest z-index
-    event.currentTarget.style.zIndex = '2000'
-    
-    // Add event listeners with passive: false for better performance
-    document.addEventListener('mousemove', onDrag, { passive: false })
-    document.addEventListener('mouseup', endDrag, { passive: false })
-    document.addEventListener('touchmove', onDrag, { passive: false })
-    document.addEventListener('touchend', endDrag, { passive: false })
-    
-    event.preventDefault()
-    event.stopPropagation()
-}
 
-function onDrag(event) {
-    if (!dragging.value.isDragging) return
-    
-    const clientX = event.clientX || (event.touches && event.touches[0].clientX)
-    const clientY = event.clientY || (event.touches && event.touches[0].clientY)
-    
-    const photoId = photos.value[dragging.value.index]?.id
-    if (photoId) {
-        // Use requestAnimationFrame for smoother updates
-        requestAnimationFrame(() => {
-            photoPositions.value[photoId] = {
-                x: clientX - dragging.value.offsetX,
-                y: clientY - dragging.value.offsetY
-            }
-        })
-    }
-    
-    event.preventDefault()
-    event.stopPropagation()
-}
-
-function endDrag() {
-    if (dragging.value.isDragging) {
-        dragging.value.isDragging = false
-        dragging.value.index = -1
-    }
-  
-    // Remove event listeners with same options
-    document.removeEventListener('mousemove', onDrag, { passive: false })
-    document.removeEventListener('mouseup', endDrag, { passive: false })
-    document.removeEventListener('touchmove', onDrag, { passive: false })
-    document.removeEventListener('touchend', endDrag, { passive: false })
-}
-
-// Start polling for new photos - very frequent for realtime feel
+// Start polling for new photos from backend
 function startPolling() {
+    // Fetch photos immediately on start
     fetchPhotos()
-    // Poll every 500ms for true realtime experience
-    pollInterval = setInterval(fetchPhotos, 500) 
+    
+    // Poll backend every 2 seconds for new photos
+    pollInterval = setInterval(fetchPhotos, 2000)
 }
 
 onMounted(() => {
@@ -466,111 +384,197 @@ onUnmounted(() => {
     if (pollInterval) {
         clearInterval(pollInterval)
     }
+    if (centerPhotoTimeout.value) {
+        clearTimeout(centerPhotoTimeout.value)
+    }
 })
 </script>
 
 <style scoped>
 .photo-item {
-    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.photo-item.dragging {
-    transition: none !important;
-    pointer-events: none;
+/* New photo in center preview - stays put until timeout */
+.new-photo-center {
+    animation-play-state: paused !important;
+    opacity: 0.7;
+    filter: brightness(0.8);
 }
 
-.photo-item:not(.dragging) {
-    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+.new-photo-preview {
+    z-index: 1000;
+    animation: new-photo-entrance 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
 }
 
-@keyframes float {
-    0%, 100% {
-        transform: translateY(0px);
-    }
-    50% {
-        transform: translateY(-10px);
-    }
-}
-
-@keyframes bounce-slow {
-    0%, 100% {
-        transform: translateY(0px);
-    }
-    50% {
-        transform: translateY(-15px);
-    }
-}
-
-/* Constrained horizontal movement animations for 1080x1920 digital signage */
-@keyframes drift-left-right {
-    0%, 100% {
-        transform: translateX(0px);
-    }
-    25% {
-        transform: translateX(-15px); /* Reduced from -30px */
-    }
-    75% {
-        transform: translateX(15px);  /* Reduced from 30px */
-    }
-}
-
-@keyframes drift-right-left {
-    0%, 100% {
-        transform: translateX(0px);
-    }
-    25% {
-        transform: translateX(12px);  /* Reduced from 25px */
-    }
-    75% {
-        transform: translateX(-12px); /* Reduced from -25px */
-    }
-}
-
-@keyframes drift-wide-horizontal {
-    0%, 100% {
-        transform: translateX(0px);
-    }
-    33% {
-        transform: translateX(-20px); /* Reduced from -40px */
-    }
-    66% {
-        transform: translateX(20px);  /* Reduced from 40px */
-    }
-}
-
-/* Slow motion entry animation for new photos - positioned in center */
-@keyframes slide-in-slow {
+@keyframes new-photo-entrance {
     0% {
-        transform: translateX(-50vw) scale(0.5);
+        transform: translate(-50%, -50%) scale(0) rotate(10deg);
         opacity: 0;
     }
-    30% {
-        transform: translateX(-10px) scale(0.8);
-        opacity: 0.7;
-    }
-    70% {
-        transform: translateX(5px) scale(1.1);
-        opacity: 0.9;
-    }
     100% {
-        transform: translateX(0) scale(1);
+        transform: translate(-50%, -50%) scale(1) rotate(0deg);
         opacity: 1;
     }
 }
 
-.animate-drift-left-right {
-    animation: drift-left-right 4s ease-in-out infinite;
+/* Endless scroll animations - optimized for 1080x1920 */
+@keyframes scroll-left-to-right {
+    0% {
+        transform: translateX(-100%);
+    }
+    100% {
+        transform: translateX(100vw);
+    }
 }
 
-.animate-drift-right-left {
-    animation: drift-right-left 5s ease-in-out infinite;
+@keyframes scroll-right-to-left {
+    0% {
+        transform: translateX(100vw);
+    }
+    100% {
+        transform: translateX(-100%);
+    }
 }
 
-.animate-drift-wide-horizontal {
-    animation: drift-wide-horizontal 6s ease-in-out infinite;
+@keyframes scroll-left-to-right-slow {
+    0% {
+        transform: translateX(-100%);
+    }
+    100% {
+        transform: translateX(100vw);
+    }
 }
 
-.animate-slide-in-left {
-    animation: slide-in-slow 2s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+/* New photo pulse animation */
+@keyframes pulse-scale {
+    0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+    }
+    50% {
+        transform: scale(1.05);
+        box-shadow: 0 0 30px rgba(255, 255, 255, 0.5);
+    }
+}
+
+/* Raining stars animation */
+@keyframes star-fall {
+    0% {
+        transform: translateY(-20px) rotate(0deg);
+        opacity: 0;
+    }
+    10% {
+        opacity: 1;
+    }
+    90% {
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(100vh) rotate(360deg);
+        opacity: 0;
+    }
+}
+
+@keyframes sparkle-fall {
+    0% {
+        transform: translateY(-20px) rotate(0deg) scale(0);
+        opacity: 0;
+    }
+    15% {
+        opacity: 1;
+        transform: translateY(0px) rotate(180deg) scale(1);
+    }
+    85% {
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(100vh) rotate(720deg) scale(0);
+        opacity: 0;
+    }
+}
+
+/* Individual photo scroll animations */
+@keyframes individual-scroll-left-to-right {
+    0% {
+        transform: translate(-100vw, -50%);
+    }
+    100% {
+        transform: translate(100vw, -50%);
+    }
+}
+
+@keyframes individual-scroll-right-to-left {
+    0% {
+        transform: translate(100vw, -50%);
+    }
+    100% {
+        transform: translate(-100vw, -50%);
+    }
+}
+
+/* Apply animations to row containers */
+.animate-scroll-left-to-right {
+    animation: scroll-left-to-right 200s linear infinite;
+    width: max-content;
+}
+
+.animate-scroll-right-to-left {
+    animation: scroll-right-to-left 205s linear infinite;
+    width: max-content;
+}
+
+.animate-scroll-left-to-right-slow {
+    animation: scroll-left-to-right-slow 210s linear infinite;
+    width: max-content;
+}
+
+.animate-pulse-scale {
+    animation: pulse-scale 1.5s ease-in-out infinite;
+}
+
+.animate-star-fall {
+    animation: star-fall linear infinite;
+}
+
+.animate-sparkle-fall {
+    animation: sparkle-fall linear infinite;
+}
+
+/* Responsive sizing for different screen sizes */
+@media (max-width: 1024px) {
+    .photo-item img {
+        width: 5rem !important;
+        height: 7rem !important;
+    }
+    
+    .new-photo-preview img {
+        width: 10rem !important;
+        height: 12rem !important;
+    }
+}
+
+@media (max-width: 768px) {
+    .photo-item img {
+        width: 4rem !important;
+        height: 6rem !important;
+    }
+    
+    .new-photo-preview img {
+        width: 8rem !important;
+        height: 10rem !important;
+    }
+}
+
+@media (max-width: 480px) {
+    .photo-item img {
+        width: 3rem !important;
+        height: 4rem !important;
+    }
+    
+    .new-photo-preview img {
+        width: 6rem !important;
+        height: 7.5rem !important;
+    }
 }
 </style>

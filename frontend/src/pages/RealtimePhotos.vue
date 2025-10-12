@@ -421,28 +421,28 @@ onUnmounted(() => {
 /* Endless scroll animations - optimized for 1080x1920 */
 @keyframes scroll-left-to-right {
     0% {
-        transform: translateX(-100%);
+        transform: translateX(0);
     }
     100% {
-        transform: translateX(100vw);
+        transform: translateX(-100%);
     }
 }
 
 @keyframes scroll-right-to-left {
     0% {
-        transform: translateX(100vw);
+        transform: translateX(-100%);
     }
     100% {
-        transform: translateX(-100%);
+        transform: translateX(0);
     }
 }
 
 @keyframes scroll-left-to-right-slow {
     0% {
-        transform: translateX(-100%);
+        transform: translateX(0);
     }
     100% {
-        transform: translateX(100vw);
+        transform: translateX(-100%);
     }
 }
 

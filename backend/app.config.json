@@ -1,5 +1,5 @@
 {
-  "dslr_prints_dir": "C:\\dslrBooth\\Test grey\\Prints",
+  "dslr_prints_dir": "C:\\dslrBooth\\coba\\Prints",
   "result_dir": "asset/hasil/foto-plus-overlay",
   "overlays": {
     "A": "asset/overlay/overlay_a.png",
